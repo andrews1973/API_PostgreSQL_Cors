@@ -3,6 +3,20 @@
 // ========================================
 import { ServicioModelo } from "../models/ServicioModel.js";
 
+/**
+ * @typedef {Object} Servicio
+ * @property {number} id - Identificador del servicio.
+ * @property {string} nombre - Nombre del servicio.
+ * @property {string} descripcion - Descripción del servicio.
+ */
+
+/**
+ * Obtiene todos los servicios.
+ * @async
+ * @param {import("express").Request} req - Petición HTTP.
+ * @param {import("express").Response} res - Respuesta HTTP.
+ * @returns {Promise<void>} Responde 200 con la lista o 500 si falla la consulta.
+ */
 export const getServices = async (req, res) => {
   try {
     // Buscamos todos los servicios, llamada a la base de datos, que tendra una latencia, await.
@@ -29,6 +43,14 @@ export const getServices = async (req, res) => {
 // CONTROLADOR PARA CREAR SERVICIOS
 // ========================================
 
+/**
+ * Crea un servicio nuevo.
+ * @async
+ * @param {import("express").Request} req - Petición HTTP con `nombre` y `descripcion` en el body.
+ * @param {import("express").Response} res - Respuesta HTTP.
+ * @returns {Promise<void>} Responde 201 con el servicio creado, 400 si falta el nombre,
+ * 409 si ya existe o 500 si falla la consulta.
+ */
 export const createService = async (req, res) => {
   try {
     // Recogemos los datos enviados en el body.
@@ -75,6 +97,14 @@ export const createService = async (req, res) => {
 // ========================================
 // CONTROLADOR PARA OBTENER UN SERVICIO
 // ========================================
+/**
+ * Obtiene un servicio por su identificador.
+ * @async
+ * @param {import("express").Request} req - Petición HTTP con el ID en `req.params.id`.
+ * @param {import("express").Response} res - Respuesta HTTP.
+ * @returns {Promise<void>} Responde 200 con el servicio (array), 404 si no existe
+ * o 500 si falla la consulta.
+ */
 export const getServiceById = async (req, res) => {
   try {
     // Recogemos el ID de los parámetros de la URL.
@@ -112,6 +142,15 @@ export const getServiceById = async (req, res) => {
 // CONTROLADOR PARA ACTUALIZAR UN SERVICIO
 // ========================================
 
+/**
+ * Actualiza un servicio existente.
+ * @async
+ * @param {import("express").Request} req - Petición HTTP con el ID en `req.params.id`
+ * y los campos a cambiar en el body (`nombre` y/o `descripcion`).
+ * @param {import("express").Response} res - Respuesta HTTP.
+ * @returns {Promise<void>} Responde 200 con el servicio actualizado (array), 400 si no
+ * se envía ningún campo, 404 si no existe o 500 si falla la consulta.
+ */
 export const updateServiceById = async (req, res) => {
   try {
     // Recogemos el ID de los parámetros de la URL.
@@ -165,6 +204,14 @@ export const updateServiceById = async (req, res) => {
 // ========================================
 // CONTROLADOR PARA BORRAR UN SERVICIO
 // ========================================
+/**
+ * Elimina un servicio por su identificador.
+ * @async
+ * @param {import("express").Request} req - Petición HTTP con el ID en `req.params.id`.
+ * @param {import("express").Response} res - Respuesta HTTP.
+ * @returns {Promise<void>} Responde 200 con el servicio eliminado (array), 404 si no
+ * existe o 500 si falla la consulta.
+ */
 export const deleteServiceById = async (req, res) => {
   try {
     // Recogemos el ID de los parámetros de la URL.

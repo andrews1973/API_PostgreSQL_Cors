@@ -1,0 +1,833 @@
+openapi: 3.0.3
+
+info:
+  title: API de Productos y Servicios
+  # Versión del contrato de la API (SemVer 2.0.0).
+  # No confundir con `openapi` (línea 1), que indica la versión de la especificación OpenAPI.
+  version: 0.1.0
+  description: |
+    API REST desarrollada con Node.js, Express y PostgreSQL para la gestión
+    de productos y servicios.
+
+    Todos los endpoints se sirven bajo el prefijo `/api/v1` y responden en
+    formato JSON. Las respuestas de éxito incluyen la propiedad `ok` a `true`
+    y un mensaje descriptivo en `msg`; las respuestas de error devuelven
+    `ok` a `false` y el motivo en `msg`.
+
+    La API permite peticiones CORS desde el origen configurado en la variable
+    de entorno `CORS_ORIGIN` (por defecto `http://localhost:5173`).
+  license:
+    name: ISC
+
+servers:
+  - url: http://localhost:3000
+    description: Servidor de desarrollo local (puerto configurable con la variable PORT)
+
+tags:
+  - name: Productos
+    description: Operaciones sobre la tabla `productos`.
+  - name: Servicios
+    description: Operaciones sobre la tabla `servicios`.
+
+paths:
+  /api/v1/productos:
+    get:
+      tags:
+        - Productos
+      summary: Obtener todos los productos
+      description: Devuelve la lista completa de productos registrados.
+      operationId: getProductos
+      responses:
+        '200':
+          description: Productos encontrados correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductosRespuesta'
+              example:
+                ok: true
+                msg: Productos encontrados
+                productos:
+                  - id: 1
+                    nombre: Producto 1
+                    descripcion: Esto es el producto 1
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    post:
+      tags:
+        - Productos
+      summary: Crear un producto
+      description: |
+        Crea un nuevo producto. El campo `nombre` es obligatorio y no puede
+        repetirse; si no se envía `descripcion`, la base de datos guarda el
+        valor `Sin descripción`.
+      operationId: createProducto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoNuevo'
+            examples:
+              completo:
+                summary: Producto con descripción
+                value:
+                  nombre: Producto 1
+                  descripcion: Esto es el producto 1
+              sinDescripcion:
+                summary: Producto sin descripción
+                value:
+                  nombre: Producto 1
+      responses:
+        '201':
+          description: Producto creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoCreadoRespuesta'
+              example:
+                ok: true
+                msg: Has creado un producto
+                producto:
+                  id: 1
+                  nombre: Producto 1
+                  descripcion: Esto es el producto 1
+        '400':
+          description: Falta el nombre del producto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: El nombre del producto es obligatorio
+        '409':
+          description: Ya existe un producto con ese nombre.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: El producto ya existe
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /api/v1/productos/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdProducto'
+    get:
+      tags:
+        - Productos
+      summary: Obtener un producto por ID
+      description: |
+        Busca un producto por su identificador. La respuesta incluye la
+        propiedad `producto` como array: contiene un elemento si existe y un
+        array vacío si no se encuentra (en ese caso se devuelve 404).
+      operationId: getProductoPorId
+      responses:
+        '200':
+          description: Producto encontrado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoRespuesta'
+              example:
+                ok: true
+                msg: Producto encontrado correctamente.
+                producto:
+                  - id: 1
+                    nombre: Producto 1
+                    descripcion: Esto es el producto 1
+        '404':
+          description: No existe ningún producto con ese ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: No se ha encontrado ningún producto con ese ID.
+        '500':
+          description: Error interno al buscar el producto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Error al buscar el producto.
+    put:
+      tags:
+        - Productos
+      summary: Actualizar un producto
+      description: |
+        Actualiza parcialmente un producto. Se debe enviar al menos uno de los
+        campos `nombre` o `descripcion`; los campos omitidos conservan su valor
+        actual. La respuesta devuelve el producto actualizado dentro de un array.
+      operationId: updateProductoPorId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoActualizar'
+            examples:
+              soloNombre:
+                summary: Actualizar solo el nombre
+                value:
+                  nombre: Producto actualizado
+              soloDescripcion:
+                summary: Actualizar solo la descripción
+                value:
+                  descripcion: Nueva descripción
+      responses:
+        '200':
+          description: Producto actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoActualizadoRespuesta'
+              example:
+                ok: true
+                msg: Producto actualizado correctamente.
+                productoActualizado:
+                  - id: 1
+                    nombre: Producto actualizado
+                    descripcion: Nueva descripción
+        '400':
+          description: No se ha enviado ningún campo para actualizar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Debes enviar algún dato para actualizar.
+        '404':
+          description: No existe ningún producto con ese ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: No se ha encontrado el producto.
+        '500':
+          description: Error interno al actualizar el producto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Error al actualizar el producto.
+    delete:
+      tags:
+        - Productos
+      summary: Eliminar un producto
+      description: |
+        Elimina un producto por su identificador. La respuesta incluye el
+        producto eliminado dentro de la propiedad `productoEliminado` (array).
+      operationId: deleteProductoPorId
+      responses:
+        '200':
+          description: Producto eliminado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoEliminadoRespuesta'
+              example:
+                ok: true
+                msg: Producto eliminado correctamente.
+                productoEliminado:
+                  - id: 1
+                    nombre: Producto 1
+                    descripcion: Esto es el producto 1
+        '404':
+          description: No existe ningún producto con ese ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: No se ha encontrado el producto.
+        '500':
+          description: Error interno al eliminar el producto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Error del servidor.
+
+  /api/v1/servicios:
+    get:
+      tags:
+        - Servicios
+      summary: Obtener todos los servicios
+      description: Devuelve la lista completa de servicios registrados.
+      operationId: getServicios
+      responses:
+        '200':
+          description: Servicios encontrados correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiciosRespuesta'
+              example:
+                ok: true
+                msg: Servicios encontrados
+                servicios:
+                  - id: 1
+                    nombre: Servicio 1
+                    descripcion: Esto es el servicio 1
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    post:
+      tags:
+        - Servicios
+      summary: Crear un servicio
+      description: |
+        Crea un nuevo servicio. El campo `nombre` es obligatorio y no puede
+        repetirse; si no se envía `descripcion`, la base de datos guarda el
+        valor `Sin descripción`.
+      operationId: createServicio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicioNuevo'
+            examples:
+              completo:
+                summary: Servicio con descripción
+                value:
+                  nombre: Servicio 1
+                  descripcion: Esto es el servicio 1
+              sinDescripcion:
+                summary: Servicio sin descripción
+                value:
+                  nombre: Servicio 1
+      responses:
+        '201':
+          description: Servicio creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioCreadoRespuesta'
+              example:
+                ok: true
+                msg: Has creado un servicio
+                servicio:
+                  id: 1
+                  nombre: Servicio 1
+                  descripcion: Esto es el servicio 1
+        '400':
+          description: Falta el nombre del servicio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: El nombre del servicio es obligatorio
+        '409':
+          description: Ya existe un servicio con ese nombre.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: El servicio ya existe
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /api/v1/servicios/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdServicio'
+    get:
+      tags:
+        - Servicios
+      summary: Obtener un servicio por ID
+      description: |
+        Busca un servicio por su identificador. La respuesta incluye la
+        propiedad `servicio` como array: contiene un elemento si existe y un
+        array vacío si no se encuentra (en ese caso se devuelve 404).
+      operationId: getServicioPorId
+      responses:
+        '200':
+          description: Servicio encontrado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioRespuesta'
+              example:
+                ok: true
+                msg: Servicio encontrado correctamente.
+                servicio:
+                  - id: 1
+                    nombre: Servicio 1
+                    descripcion: Esto es el servicio 1
+        '404':
+          description: No existe ningún servicio con ese ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: No se ha encontrado ningún servicio con ese ID.
+        '500':
+          description: Error interno al buscar el servicio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Error al buscar el servicio.
+    put:
+      tags:
+        - Servicios
+      summary: Actualizar un servicio
+      description: |
+        Actualiza parcialmente un servicio. Se debe enviar al menos uno de los
+        campos `nombre` o `descripcion`; los campos omitidos conservan su valor
+        actual. La respuesta devuelve el servicio actualizado dentro de un array.
+      operationId: updateServicioPorId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicioActualizar'
+            examples:
+              soloNombre:
+                summary: Actualizar solo el nombre
+                value:
+                  nombre: Servicio actualizado
+              soloDescripcion:
+                summary: Actualizar solo la descripción
+                value:
+                  descripcion: Nueva descripción
+      responses:
+        '200':
+          description: Servicio actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioActualizadoRespuesta'
+              example:
+                ok: true
+                msg: Servicio actualizado correctamente.
+                servicioActualizado:
+                  - id: 1
+                    nombre: Servicio actualizado
+                    descripcion: Nueva descripción
+        '400':
+          description: No se ha enviado ningún campo para actualizar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Debes enviar algún dato para actualizar.
+        '404':
+          description: No existe ningún servicio con ese ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: No se ha encontrado el servicio.
+        '500':
+          description: Error interno al actualizar el servicio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Error al actualizar el servicio.
+    delete:
+      tags:
+        - Servicios
+      summary: Eliminar un servicio
+      description: |
+        Elimina un servicio por su identificador. La respuesta incluye el
+        servicio eliminado dentro de la propiedad `servicioEliminado` (array).
+      operationId: deleteServicioPorId
+      responses:
+        '200':
+          description: Servicio eliminado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioEliminadoRespuesta'
+              example:
+                ok: true
+                msg: Servicio eliminado correctamente.
+                servicioEliminado:
+                  - id: 1
+                    nombre: Servicio 1
+                    descripcion: Esto es el servicio 1
+        '404':
+          description: No existe ningún servicio con ese ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: No se ha encontrado el servicio.
+        '500':
+          description: Error interno al eliminar el servicio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Error del servidor.
+
+components:
+  parameters:
+    IdProducto:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico del producto.
+      schema:
+        type: integer
+      example: 1
+    IdServicio:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico del servicio.
+      schema:
+        type: integer
+      example: 1
+
+  responses:
+    ErrorServidor:
+      description: Error interno del servidor (por ejemplo, fallo de conexión con PostgreSQL).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorRespuesta'
+          example:
+            ok: false
+            msg: Error del servidor
+
+  schemas:
+    Producto:
+      type: object
+      description: Producto almacenado en la tabla `productos`.
+      required:
+        - id
+        - nombre
+        - descripcion
+      properties:
+        id:
+          type: integer
+          description: Identificador del producto.
+          example: 1
+        nombre:
+          type: string
+          description: Nombre del producto.
+          example: Producto 1
+        descripcion:
+          type: string
+          description: Descripción del producto.
+          example: Esto es el producto 1
+
+    ProductoNuevo:
+      type: object
+      description: Datos necesarios para crear un producto.
+      required:
+        - nombre
+      properties:
+        nombre:
+          type: string
+          description: Nombre del producto (obligatorio y único).
+          example: Producto 1
+        descripcion:
+          type: string
+          nullable: true
+          description: Descripción opcional; si se omite se guarda "Sin descripción".
+          example: Esto es el producto 1
+
+    ProductoActualizar:
+      type: object
+      description: |
+        Campos a actualizar del producto. Es obligatorio enviar al menos uno
+        de los dos campos; los omitidos se mantienen sin cambios.
+      properties:
+        nombre:
+          type: string
+          nullable: true
+          description: Nuevo nombre del producto.
+          example: Producto actualizado
+        descripcion:
+          type: string
+          nullable: true
+          description: Nueva descripción del producto.
+          example: Nueva descripción
+
+    Servicio:
+      type: object
+      description: Servicio almacenado en la tabla `servicios`.
+      required:
+        - id
+        - nombre
+        - descripcion
+      properties:
+        id:
+          type: integer
+          description: Identificador del servicio.
+          example: 1
+        nombre:
+          type: string
+          description: Nombre del servicio.
+          example: Servicio 1
+        descripcion:
+          type: string
+          description: Descripción del servicio.
+          example: Esto es el servicio 1
+
+    ServicioNuevo:
+      type: object
+      description: Datos necesarios para crear un servicio.
+      required:
+        - nombre
+      properties:
+        nombre:
+          type: string
+          description: Nombre del servicio (obligatorio y único).
+          example: Servicio 1
+        descripcion:
+          type: string
+          nullable: true
+          description: Descripción opcional; si se omite se guarda "Sin descripción".
+          example: Esto es el servicio 1
+
+    ServicioActualizar:
+      type: object
+      description: |
+        Campos a actualizar del servicio. Es obligatorio enviar al menos uno
+        de los dos campos; los omitidos se mantienen sin cambios.
+      properties:
+        nombre:
+          type: string
+          nullable: true
+          description: Nuevo nombre del servicio.
+          example: Servicio actualizado
+        descripcion:
+          type: string
+          nullable: true
+          description: Nueva descripción del servicio.
+          example: Nueva descripción
+
+    ProductosRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - productos
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Productos encontrados
+        productos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+
+    ProductoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - producto
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Producto encontrado correctamente.
+        producto:
+          type: array
+          description: Array con el producto encontrado (vacío si no existe).
+          items:
+            $ref: '#/components/schemas/Producto'
+
+    ProductoCreadoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - producto
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Has creado un producto
+        producto:
+          $ref: '#/components/schemas/Producto'
+
+    ProductoActualizadoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - productoActualizado
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Producto actualizado correctamente.
+        productoActualizado:
+          type: array
+          description: Array con el producto actualizado.
+          items:
+            $ref: '#/components/schemas/Producto'
+
+    ProductoEliminadoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - productoEliminado
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Producto eliminado correctamente.
+        productoEliminado:
+          type: array
+          description: Array con el producto eliminado.
+          items:
+            $ref: '#/components/schemas/Producto'
+
+    ServiciosRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - servicios
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Servicios encontrados
+        servicios:
+          type: array
+          items:
+            $ref: '#/components/schemas/Servicio'
+
+    ServicioRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - servicio
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Servicio encontrado correctamente.
+        servicio:
+          type: array
+          description: Array con el servicio encontrado (vacío si no existe).
+          items:
+            $ref: '#/components/schemas/Servicio'
+
+    ServicioCreadoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - servicio
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Has creado un servicio
+        servicio:
+          $ref: '#/components/schemas/Servicio'
+
+    ServicioActualizadoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - servicioActualizado
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Servicio actualizado correctamente.
+        servicioActualizado:
+          type: array
+          description: Array con el servicio actualizado.
+          items:
+            $ref: '#/components/schemas/Servicio'
+
+    ServicioEliminadoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - servicioEliminado
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Servicio eliminado correctamente.
+        servicioEliminado:
+          type: array
+          description: Array con el servicio eliminado.
+          items:
+            $ref: '#/components/schemas/Servicio'
+
+    ErrorRespuesta:
+      type: object
+      description: Estructura de respuesta ante un error.
+      required:
+        - ok
+        - msg
+      properties:
+        ok:
+          type: boolean
+          example: false
+        msg:
+          type: string
+          description: Descripción del error.
+          example: Error del servidor

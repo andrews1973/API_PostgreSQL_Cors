@@ -7,8 +7,24 @@ import { productosQueries } from "../bbdd/consultas.js";
 
 // Creamos un objeto que contendrá los métodos
 // que utilizaremos para trabajar con la tabla productos.
+/**
+ * @typedef {Object} Producto
+ * @property {number} id - Identificador del producto.
+ * @property {string} nombre - Nombre del producto.
+ * @property {string} descripcion - Descripción del producto.
+ */
+
+/**
+ * Modelo de acceso a la tabla `productos`.
+ * @type {Object}
+ */
 export const ProductoModelo = {
-  // obtener todos los productos
+  /**
+   * Obtiene todos los productos.
+   * @async
+   * @returns {Promise<Producto[]>} Lista de productos encontrados.
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async findAll() {
     try {
       // Guardamos en query la consulta SQL que obtenemos de la propiedad getAllServicices.
@@ -26,7 +42,14 @@ export const ProductoModelo = {
       throw error;
     }
   },
-  // CREAR UN SERVICIO
+  /**
+   * Crea un producto.
+   * @async
+   * @param {string} nombre - Nombre del producto.
+   * @param {string} [descripcion] - Descripción opcional; si falta se guarda "Sin descripción".
+   * @returns {Promise<Producto>} Producto recién creado.
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async create(nombre, descripcion) {
     try {
       // Guardamos la consulta SQL de creación, utilizamos la propiedad donde viene la query.
@@ -47,7 +70,13 @@ export const ProductoModelo = {
       throw error;
     }
   },
-  // BUSCAR UN SERVICIO POR NOMBRE
+  /**
+   * Busca productos por nombre.
+   * @async
+   * @param {string} productName - Nombre exacto a buscar.
+   * @returns {Promise<Producto[]>} Productos que coinciden (array vacío si no hay).
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async findByName(productName) {
     try {
       // Guardamos la consulta SQL de búsqueda.
@@ -69,6 +98,13 @@ export const ProductoModelo = {
     }
   },
 
+  /**
+   * Busca un producto por su identificador.
+   * @async
+   * @param {number|string} id - Identificador del producto.
+   * @returns {Promise<Producto[]>} Array con el producto (vacío si no existe).
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async findById(id) {
     try {
       // Guardamos la consulta SQL de búsqueda.
@@ -90,6 +126,14 @@ export const ProductoModelo = {
     }
   },
 
+  /**
+   * Actualiza un producto aplicando solo los campos enviados.
+   * @async
+   * @param {number|string} id - Identificador del producto.
+   * @param {{nombre?: string, descripcion?: string}} datosActualizar - Campos a modificar.
+   * @returns {Promise<Producto[]>} Array con el producto actualizado (vacío si no existe).
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async updateProductById(id, datosActualizar) {
     // Guardamos la consulta SQL.
     const query = productosQueries.updateProductById;
@@ -104,6 +148,13 @@ export const ProductoModelo = {
     return result.rows;
   },
 
+  /**
+   * Elimina un producto por su identificador.
+   * @async
+   * @param {number|string} id - Identificador del producto.
+   * @returns {Promise<Producto[]>} Array con el producto eliminado (vacío si no existe).
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async deleteProductById(id) {
     try {
       // Guardamos la consulta SQL de búsqueda.

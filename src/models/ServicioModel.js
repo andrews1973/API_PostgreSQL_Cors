@@ -11,8 +11,24 @@ import { serviciosQueries } from "../bbdd/consultas.js";
 
 // Creamos un objeto ServicioModelo que contendrá métodos que utilizaremos para trabajar con la tabla servicios.
 // como hay llamadas a la bd es asincrona y await, devuelve promesa, try catch
+/**
+ * @typedef {Object} Servicio
+ * @property {number} id - Identificador del servicio.
+ * @property {string} nombre - Nombre del servicio.
+ * @property {string} descripcion - Descripción del servicio.
+ */
+
+/**
+ * Modelo de acceso a la tabla `servicios`.
+ * @type {Object}
+ */
 export const ServicioModelo = {
-  // obtener todos los servicios
+  /**
+   * Obtiene todos los servicios.
+   * @async
+   * @returns {Promise<Servicio[]>} Lista de servicios encontrados.
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async findAll() {
     try {
       // Guardamos en la constante query el resultado de la consulta SQL
@@ -31,7 +47,14 @@ export const ServicioModelo = {
       throw error;
     }
   },
-  // CREAR UN SERVICIO
+  /**
+   * Crea un servicio.
+   * @async
+   * @param {string} nombre - Nombre del servicio.
+   * @param {string} [descripcion] - Descripción opcional; si falta se guarda "Sin descripción".
+   * @returns {Promise<Servicio>} Servicio recién creado.
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async create(nombre, descripcion) {
     try {
       // Guardamos la consulta SQL de creación, utilizamos la propiedad donde viene la query.
@@ -53,7 +76,13 @@ export const ServicioModelo = {
       throw error;
     }
   },
-  // BUSCAR UN SERVICIO POR NOMBRE
+  /**
+   * Busca servicios por nombre.
+   * @async
+   * @param {string} serviceName - Nombre exacto a buscar.
+   * @returns {Promise<Servicio[]>} Servicios que coinciden (array vacío si no hay).
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async findByName(serviceName) {
     try {
       // Guardamos la consulta SQL de búsqueda.
@@ -75,6 +104,13 @@ export const ServicioModelo = {
     }
   },
 
+  /**
+   * Busca un servicio por su identificador.
+   * @async
+   * @param {number|string} id - Identificador del servicio.
+   * @returns {Promise<Servicio[]>} Array con el servicio (vacío si no existe).
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async findById(id) {
     try {
       // Guardamos la consulta SQL de búsqueda.
@@ -96,6 +132,14 @@ export const ServicioModelo = {
     }
   },
 
+  /**
+   * Actualiza un servicio aplicando solo los campos enviados.
+   * @async
+   * @param {number|string} id - Identificador del servicio.
+   * @param {{nombre?: string, descripcion?: string}} datosActualizar - Campos a modificar.
+   * @returns {Promise<Servicio[]>} Array con el servicio actualizado (vacío si no existe).
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async updateServiceById(id, datosActualizar) {
     // Guardamos la consulta SQL.
     const query = serviciosQueries.updateServiceById;
@@ -110,6 +154,13 @@ export const ServicioModelo = {
     return result.rows;
   },
 
+  /**
+   * Elimina un servicio por su identificador.
+   * @async
+   * @param {number|string} id - Identificador del servicio.
+   * @returns {Promise<Servicio[]>} Array con el servicio eliminado (vacío si no existe).
+   * @throws {Error} Si falla la consulta a PostgreSQL.
+   */
   async deleteServiceById(id) {
     try {
       // Guardamos la consulta SQL de búsqueda.

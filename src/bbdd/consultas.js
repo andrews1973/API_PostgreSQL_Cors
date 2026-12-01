@@ -1,6 +1,10 @@
 // exportamos las consultas que luego usaremos en ServiciosModel y productosModel
 // no son funciones o metodos son solo string, propiedades de serviciosQueries haremos serviciosQueries.propiedad sin () sin await
 
+/**
+ * Consultas SQL de la tabla `servicios`.
+ * @type {Object<string, string>}
+ */
 export const serviciosQueries = {
   // Obtener todos los servicios.
   getAllServices: `
@@ -44,6 +48,10 @@ export const serviciosQueries = {
     `,
 };
 
+/**
+ * Consultas SQL de la tabla `productos`.
+ * @type {Object<string, string>}
+ */
 export const productosQueries = {
   // Obtener todos los productos.
   getAllProducts: `
