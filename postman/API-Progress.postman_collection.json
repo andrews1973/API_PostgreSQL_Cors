@@ -1,0 +1,1490 @@
+{
+  "info": {
+    "_postman_id": "b19487d7-e847-44ef-86ed-f1386c75f312",
+    "name": "API Progress - Productos y Servicios",
+    "description": "Colección de Postman (v2.1) para la API Node.js + Express + PostgreSQL de productos y servicios.\n\nContrato documentado en docs/openapi.yaml (versión 0.1.0).\n\nUso:\n1. Ajusta la variable de colección `baseUrl` si tu API no corre en http://localhost:3000.\n2. Ejecuta la carpeta completa (Collection Runner o newman) para que el POST cree un registro y guarde su ID antes de las peticiones por ID.\n3. Cada petición incluye pruebas de código de estado, tipo JSON y estructura de la respuesta.\n\nNo contiene credenciales ni variables del archivo .env.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Productos",
+      "description": "Operaciones sobre /api/v1/productos (listar, crear, obtener por ID, actualizar y eliminar).",
+      "item": [
+        {
+          "name": "Listar productos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "    pm.response.to.have.header(\"Content-Type\");",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Estructura de la respuesta correcta\", function () {",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body.ok).to.eql(true);",
+                  "    pm.expect(body.msg).to.be.a(\"string\");",
+                  "    pm.expect(body.productos).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Cada producto tiene id, nombre y descripcion\", function () {",
+                  "    body.productos.forEach(function (item) {",
+                  "        pm.expect(item).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "        pm.expect(item.id).to.be.a(\"number\");",
+                  "        pm.expect(item.nombre).to.be.a(\"string\");",
+                  "        pm.expect(item.descripcion).to.be.a(\"string\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos"
+              ]
+            },
+            "description": "Devuelve la lista completa de productos.\n\nRespuestas documentadas: 200 y 500."
+          },
+          "response": [
+            {
+              "name": "200 - Productos encontrados",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Productos encontrados\",\n  \"productos\": [\n    {\n      \"id\": \"productoId\",\n      \"nombre\": \"Producto 1\",\n      \"descripcion\": \"Esto es el producto 1\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "500 - Error del servidor",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos"
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"Error del servidor\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Crear producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "    pm.response.to.have.header(\"Content-Type\");",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Estructura de la respuesta correcta\", function () {",
+                  "    pm.expect(body.ok).to.eql(true);",
+                  "    pm.expect(body.msg).to.be.a(\"string\");",
+                  "    pm.expect(body.producto).to.be.an(\"object\");",
+                  "    pm.expect(body.producto).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "});",
+                  "pm.test(\"Guarda el ID creado para las siguientes peticiones\", function () {",
+                  "    pm.expect(body.producto.id).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"productoId\", body.producto.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Producto Postman {{$timestamp}}-{{$randomInt}}\",\n  \"descripcion\": \"Producto creado desde la colección de Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos"
+              ]
+            },
+            "description": "Crea un producto. El nombre es obligatorio y no puede repetirse.\n\nAl ejecutarse, guarda el ID devuelto en la variable de colección `productoId` para las peticiones siguientes.\n\nRespuestas documentadas: 201, 400, 409 y 500."
+          },
+          "response": [
+            {
+              "name": "201 - Has creado un producto",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Producto Postman {{$timestamp}}-{{$randomInt}}\",\n  \"descripcion\": \"Producto creado desde la colección de Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Has creado un producto\",\n  \"producto\": {\n    \"id\": 35,\n    \"nombre\": \"Producto 1\",\n    \"descripcion\": \"Esto es el producto 1\"\n  }\n}"
+            },
+            {
+              "name": "400 - Nombre obligatorio",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Producto Postman {{$timestamp}}-{{$randomInt}}\",\n  \"descripcion\": \"Producto creado desde la colección de Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"El nombre del producto es obligatorio\"\n}"
+            },
+            {
+              "name": "409 - Nombre duplicado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Producto Postman {{$timestamp}}-{{$randomInt}}\",\n  \"descripcion\": \"Producto creado desde la colección de Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"El producto ya existe\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Obtener producto por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 o 404 (ambos documentados)\", function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"producto encontrado con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(true);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "        pm.expect(body.producto).to.be.an(\"array\").that.is.not.empty;",
+                  "        pm.expect(body.producto[0]).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Error 404 con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(false);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "description": "Busca un producto por su identificador (`{{productoId}}`).\n\nLa API devuelve 200 con el producto dentro de un array, o 404 si no existe.\n\nPara obtener un 200, ejecuta antes \"Crear producto\" o ajusta la variable `productoId` a un ID existente."
+          },
+          "response": [
+            {
+              "name": "200 - Producto encontrado correctamente.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{productoId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Producto encontrado correctamente.\",\n  \"producto\": [\n    {\n      \"id\": \"productoId\",\n      \"nombre\": \"Producto 1\",\n      \"descripcion\": \"Esto es el producto 1\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "404 - No encontrado",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{productoId}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"No se ha encontrado ningún producto con ese ID.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 o 404 (ambos documentados)\", function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"producto actualizado con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(true);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "        pm.expect(body.productoActualizado).to.be.an(\"array\").that.is.not.empty;",
+                  "        pm.expect(body.productoActualizado[0]).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Error 404 con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(false);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Producto actualizado {{$timestamp}}\",\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "description": "Actualiza parcialmente un producto. Se debe enviar al menos `nombre` o `descripcion`; los campos omitidos conservan su valor.\n\nLa respuesta devuelve el producto actualizado dentro de un array.\n\nRespuestas documentadas: 200, 400, 404 y 500."
+          },
+          "response": [
+            {
+              "name": "200 - Producto actualizado correctamente.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Producto actualizado {{$timestamp}}\",\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{productoId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Producto actualizado correctamente.\",\n  \"productoActualizado\": [\n    {\n      \"id\": \"productoId\",\n      \"nombre\": \"Actualizado desde Postman\",\n      \"descripcion\": \"Esto es el producto 1\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "400 - Sin datos para actualizar",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{productoId}}"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"Debes enviar algún dato para actualizar.\"\n}"
+            },
+            {
+              "name": "404 - No encontrado",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Producto actualizado {{$timestamp}}\",\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{productoId}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"No se ha encontrado el producto.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Eliminar producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 o 404 (ambos documentados)\", function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"producto eliminado con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(true);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "        pm.expect(body.productoEliminado).to.be.an(\"array\").that.is.not.empty;",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Error 404 con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(false);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "description": "Elimina un producto por su identificador.\n\nLa respuesta devuelve el registro eliminado dentro de un array, o 404 si no existe.\n\nRespuestas documentadas: 200, 404 y 500."
+          },
+          "response": [
+            {
+              "name": "200 - Producto eliminado correctamente.",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{productoId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Producto eliminado correctamente.\",\n  \"productoEliminado\": [\n    {\n      \"id\": \"productoId\",\n      \"nombre\": \"Producto 1\",\n      \"descripcion\": \"Esto es el producto 1\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "404 - No encontrado",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{productoId}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"No se ha encontrado el producto.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Servicios",
+      "description": "Operaciones sobre /api/v1/servicios (listar, crear, obtener por ID, actualizar y eliminar).",
+      "item": [
+        {
+          "name": "Listar servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "    pm.response.to.have.header(\"Content-Type\");",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Estructura de la respuesta correcta\", function () {",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "    pm.expect(body.ok).to.eql(true);",
+                  "    pm.expect(body.msg).to.be.a(\"string\");",
+                  "    pm.expect(body.servicios).to.be.an(\"array\");",
+                  "});",
+                  "pm.test(\"Cada servicio tiene id, nombre y descripcion\", function () {",
+                  "    body.servicios.forEach(function (item) {",
+                  "        pm.expect(item).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "        pm.expect(item.id).to.be.a(\"number\");",
+                  "        pm.expect(item.nombre).to.be.a(\"string\");",
+                  "        pm.expect(item.descripcion).to.be.a(\"string\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios"
+              ]
+            },
+            "description": "Devuelve la lista completa de servicios.\n\nRespuestas documentadas: 200 y 500."
+          },
+          "response": [
+            {
+              "name": "200 - Servicios encontrados",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Servicios encontrados\",\n  \"servicios\": [\n    {\n      \"id\": \"servicioId\",\n      \"nombre\": \"Servicio 1\",\n      \"descripcion\": \"Esto es el servicio 1\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "500 - Error del servidor",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios"
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"Error del servidor\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Crear servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "    pm.response.to.have.header(\"Content-Type\");",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Estructura de la respuesta correcta\", function () {",
+                  "    pm.expect(body.ok).to.eql(true);",
+                  "    pm.expect(body.msg).to.be.a(\"string\");",
+                  "    pm.expect(body.servicio).to.be.an(\"object\");",
+                  "    pm.expect(body.servicio).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "});",
+                  "pm.test(\"Guarda el ID creado para las siguientes peticiones\", function () {",
+                  "    pm.expect(body.servicio.id).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"servicioId\", body.servicio.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Servicio Postman {{$timestamp}}-{{$randomInt}}\",\n  \"descripcion\": \"Servicio creado desde la colección de Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios"
+              ]
+            },
+            "description": "Crea un servicio. El nombre es obligatorio y no puede repetirse.\n\nAl ejecutarse, guarda el ID devuelto en la variable de colección `servicioId` para las peticiones siguientes.\n\nRespuestas documentadas: 201, 400, 409 y 500."
+          },
+          "response": [
+            {
+              "name": "201 - Has creado un servicio",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Servicio Postman {{$timestamp}}-{{$randomInt}}\",\n  \"descripcion\": \"Servicio creado desde la colección de Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Has creado un servicio\",\n  \"servicio\": {\n    \"id\": 35,\n    \"nombre\": \"Servicio 1\",\n    \"descripcion\": \"Esto es el servicio 1\"\n  }\n}"
+            },
+            {
+              "name": "400 - Nombre obligatorio",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Servicio Postman {{$timestamp}}-{{$randomInt}}\",\n  \"descripcion\": \"Servicio creado desde la colección de Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"El nombre del servicio es obligatorio\"\n}"
+            },
+            {
+              "name": "409 - Nombre duplicado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Servicio Postman {{$timestamp}}-{{$randomInt}}\",\n  \"descripcion\": \"Servicio creado desde la colección de Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"El servicio ya existe\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Obtener servicio por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 o 404 (ambos documentados)\", function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"servicio encontrado con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(true);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "        pm.expect(body.servicio).to.be.an(\"array\").that.is.not.empty;",
+                  "        pm.expect(body.servicio[0]).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Error 404 con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(false);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios",
+                "{{servicioId}}"
+              ]
+            },
+            "description": "Busca un servicio por su identificador (`{{servicioId}}`).\n\nLa API devuelve 200 con el servicio dentro de un array, o 404 si no existe.\n\nPara obtener un 200, ejecuta antes \"Crear servicio\" o ajusta la variable `servicioId` a un ID existente."
+          },
+          "response": [
+            {
+              "name": "200 - Servicio encontrado correctamente.",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios",
+                    "{{servicioId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Servicio encontrado correctamente.\",\n  \"servicio\": [\n    {\n      \"id\": \"servicioId\",\n      \"nombre\": \"Servicio 1\",\n      \"descripcion\": \"Esto es el servicio 1\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "404 - No encontrado",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios",
+                    "{{servicioId}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"No se ha encontrado ningún servicio con ese ID.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 o 404 (ambos documentados)\", function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"servicio actualizado con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(true);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "        pm.expect(body.servicioActualizado).to.be.an(\"array\").that.is.not.empty;",
+                  "        pm.expect(body.servicioActualizado[0]).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Error 404 con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(false);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Servicio actualizado {{$timestamp}}\",\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios",
+                "{{servicioId}}"
+              ]
+            },
+            "description": "Actualiza parcialmente un servicio. Se debe enviar al menos `nombre` o `descripcion`; los campos omitidos conservan su valor.\n\nLa respuesta devuelve el servicio actualizado dentro de un array.\n\nRespuestas documentadas: 200, 400, 404 y 500."
+          },
+          "response": [
+            {
+              "name": "200 - Servicio actualizado correctamente.",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Servicio actualizado {{$timestamp}}\",\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios",
+                    "{{servicioId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Servicio actualizado correctamente.\",\n  \"servicioActualizado\": [\n    {\n      \"id\": \"servicioId\",\n      \"nombre\": \"Actualizado desde Postman\",\n      \"descripcion\": \"Esto es el servicio 1\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "400 - Sin datos para actualizar",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios",
+                    "{{servicioId}}"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"Debes enviar algún dato para actualizar.\"\n}"
+            },
+            {
+              "name": "404 - No encontrado",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Servicio actualizado {{$timestamp}}\",\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios",
+                    "{{servicioId}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"No se ha encontrado el servicio.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Eliminar servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 o 404 (ambos documentados)\", function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"servicio eliminado con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(true);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "        pm.expect(body.servicioEliminado).to.be.an(\"array\").that.is.not.empty;",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Error 404 con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(false);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios",
+                "{{servicioId}}"
+              ]
+            },
+            "description": "Elimina un servicio por su identificador.\n\nLa respuesta devuelve el registro eliminado dentro de un array, o 404 si no existe.\n\nRespuestas documentadas: 200, 404 y 500."
+          },
+          "response": [
+            {
+              "name": "200 - Servicio eliminado correctamente.",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios",
+                    "{{servicioId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Servicio eliminado correctamente.\",\n  \"servicioEliminado\": [\n    {\n      \"id\": \"servicioId\",\n      \"nombre\": \"Servicio 1\",\n      \"descripcion\": \"Esto es el servicio 1\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "404 - No encontrado",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios",
+                    "{{servicioId}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"No se ha encontrado el servicio.\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string",
+      "description": "URL base de la API. Cambia el puerto si usas otro distinto de 3000."
+    },
+    {
+      "key": "productoId",
+      "value": "1",
+      "type": "string",
+      "description": "ID de producto usado en las peticiones por ID. Se actualiza al ejecutar 'Crear producto'."
+    },
+    {
+      "key": "servicioId",
+      "value": "1",
+      "type": "string",
+      "description": "ID de servicio usado en las peticiones por ID. Se actualiza al ejecutar 'Crear servicio'."
+    }
+  ]
+}
