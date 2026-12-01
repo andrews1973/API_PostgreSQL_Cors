@@ -143,16 +143,12 @@ export const ServicioModelo = {
         // Guardamos la consulta SQL.
         const query = serviciosQueries.updateServiceById;
 
-        // Preparamos los valores para PostgreSQL.
-        // Preparamos los valores para PostgreSQL.
+        // Preparamos los valores para PostgreSQL. si no se envia es null y si es null colease le deja el que tenia
         const values = [
             datosActualizar.nombre ?? null,
             datosActualizar.descripcion ?? null,
             id,
         ];
-
-        // Ejecutamos la consulta.
-        const result = await pool.query(query, values);
 
         // Devolvemos el registro actualizado.
         return result.rows;
