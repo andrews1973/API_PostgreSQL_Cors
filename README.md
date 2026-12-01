@@ -113,3 +113,10 @@ solo contiene valores de ejemplo.
   (esquema, dominio y sin barra final).
 - En el plan gratuito, el servicio se suspende por inactividad y la primera petición puede
   tardar unos segundos.
+
+En openapi.yaml
+servers:
+  - url: /
+    description: Mismo dominio desde el que se carga la documentación (local o Render)
+- Local: http://localhost:3000 (igual que antes).
+- Render: https://api-postgresql-cors.onrender.com.
