@@ -20,8 +20,8 @@ info:
     name: ISC
 
 servers:
-  - url: http://localhost:3000
-    description: Servidor de desarrollo local (puerto configurable con la variable PORT)
+  - url: /
+    description: Mismo dominio desde el que se carga la documentación (local o Render)
 
 tags:
   - name: Productos
