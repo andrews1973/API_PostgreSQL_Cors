@@ -150,6 +150,9 @@ export const ServicioModelo = {
             id,
         ];
 
+        // Ejecutamos la consulta.
+        const result = await pool.query(query, values);
+
         // Devolvemos el registro actualizado.
         return result.rows;
     },
