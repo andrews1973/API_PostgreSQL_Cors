@@ -148,6 +148,7 @@ Copia la plantilla y rellena los valores reales:
 ```bash
 cp .env.example .env
 ```
+<<<<<<< HEAD
 
 En Windows (PowerShell):
 
@@ -211,6 +212,10 @@ falla, indica cómo solucionarlo.
 
 **Modo desarrollo** (reinicio automático con `nodemon`):
 
+=======
+Incluye `PORT`, `CORS_ORIGIN` (lista de orígenes separados por coma), `DATABASE_URL` (Supabase) y las variables `DB_*` para la conexión local.
+3 ejecuta en la terminal
+>>>>>>> a01f9ab (añadido nuevos metodos cors)
 ```bash
 npm run dev
 ```
@@ -444,7 +449,7 @@ CORS con `CORS_ORIGIN`.
 | Variable | Valor |
 | --- | --- |
 | `DATABASE_URL` | URI del Session pooler de Supabase (incluye `?sslmode=require`) |
-| `CORS_ORIGIN` | URL exacta del frontend, p. ej. `https://mi-frontend.onrender.com` |
+| `CORS_ORIGIN` | Lista de orígenes separados por coma, p. ej. `http://localhost:5173,https://mi-frontend.onrender.com` |
 | `NODE_ENV` | `production` (opcional) |
 
 No subas credenciales al repositorio: `.env` está excluido en `.gitignore` y
@@ -459,7 +464,18 @@ No subas credenciales al repositorio: `.env` está excluido en `.gitignore` y
 
 ---
 
+<<<<<<< HEAD
 ## Solución de problemas
+=======
+- `getaddrinfo ENOTFOUND db.<ref>.supabase.co`: estás usando la conexión directa (solo IPv6).
+  Usa la URI del **Session pooler**.
+- `relation "productos" does not exist`: ejecuta `supabase/schema.sql` en el SQL Editor de
+  Supabase.
+- CORS bloqueado: el origen debe coincidir exactamente con uno de los de `CORS_ORIGIN`
+  (esquema, dominio y sin barra final; `localhost` y `127.0.0.1` son distintos).
+- En el plan gratuito, el servicio se suspende por inactividad y la primera petición puede
+  tardar unos segundos.
+>>>>>>> a01f9ab (añadido nuevos metodos cors)
 
 | Síntoma | Causa probable | Solución |
 | --- | --- | --- |

@@ -28,11 +28,30 @@ const port = process.env.PORT || 3000;
 // ========================================
 // 3. CONFIGURAR LOS MIDDLEWARE
 // ========================================
-// CORS debe ir antes que las rutas
+// CORS debe ir antes que las rutas.
+// Lista blanca: orígenes separados por coma en CORS_ORIGIN.
+// Si la variable está vacía, solo se permite el front local.
+const ORIGENES_LOCALES = ["http://localhost:5173", "http://127.0.0.1:5173"];
+
+const listaBlanca = (process.env.CORS_ORIGIN || "")
+    .split(",")
+    .map((origen) => origen.trim().replace(/\/+$/, "")) // sin barras finales
+    .filter(Boolean);
+
+const origenesPermitidos = listaBlanca.length > 0 ? listaBlanca : ORIGENES_LOCALES;
+
 const corsOptions = {
-    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+    origin(origen, callback) {
+        if (!origen) return callback(null, true); // curl/Postman/same-origin
+        if (origenesPermitidos.includes(origen)) return callback(null, true);
+        console.warn(`[CORS] Origen bloqueado: ${origen}`);
+        return callback(null, false); // sin cabeceras: el navegador bloquea
+    },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true, // permite enviar cookies/credenciales
+    maxAge: 86400, // cachea el preflight 24 h
+    optionsSuccessStatus: 204,
 };
 
 app.use(cors(corsOptions));
