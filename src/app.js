@@ -9,7 +9,7 @@
  */
 
 import express from "express";
-import helmet from "helmet" //  añadir cabeceras HTTP de seguridad npm i helmet   
+import helmet from "helmet"; //  añadir cabeceras HTTP de seguridad npm i helmet
 import cors from "cors"; // CORS: permite peticiones desde el frontend
 import "dotenv/config";
 
@@ -38,33 +38,36 @@ const port = process.env.PORT || 3000;
 // ========================================
 // 3. CONFIGURAR LOS MIDDLEWARE
 // ========================================
-// CORS debe ir antes que las rutas.
-// Lista blanca: orígenes separados por coma en CORS_ORIGIN.
-// Si la variable está vacía, solo se permite el front local.
+// configuracion cors
+// utiliza una lista blanca de orígenes, permite los orígenes locales como alternativa,
+// comprueba cada petición mediante una función y permite trabajar con cookies y credenciales
+
 const ORIGENES_LOCALES = ["http://localhost:5173", "http://127.0.0.1:5173"];
 
 const listaBlanca = (process.env.CORS_ORIGIN || "")
-    .split(",")
-    .map((origen) => origen.trim().replace(/\/+$/, "")) // sin barras finales
-    .filter(Boolean);
+    .split(",") // Transforma la cadena en un array:
+    .map((origen) => origen.trim().replace(/\/+$/, "")) // sin barras finales "https://mi-web.com/   " en   "https://mi-web.com"
+    .filter(Boolean); //Eliminar elementos vacíos
 
-const origenesPermitidos = listaBlanca.length > 0 ? listaBlanca : ORIGENES_LOCALES;
+// Si tienes orígenes configurados en .env, utiliza esos, Si no, utiliza ORIGENES_LOCALES.
+const origenesPermitidos =
+    listaBlanca.length > 0 ? listaBlanca : ORIGENES_LOCALES;
 
 const corsOptions = {
     origin(origen, callback) {
-        if (!origen) return callback(null, true); // curl/Postman/same-origin
-        if (origenesPermitidos.includes(origen)) return callback(null, true);
+        if (!origen) return callback(null, true); //Si no hay origen la funcion permite continuar como en curl/Postman/same-origin
+        if (origenesPermitidos.includes(origen)) return callback(null, true); // si origen esta incluido en el array permite
         console.warn(`[CORS] Origen bloqueado: ${origen}`);
         return callback(null, false); // sin cabeceras: el navegador bloquea
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-    credentials: true, // permite enviar cookies/credenciales
+    allowedHeaders: ["Content-Type", "Authorization"], // Cabeceras que el navegador puede enviar
+    credentials: true, // Permite que el navegador realice peticiones CORS con credenciales, como cookies y no puede ser origin: "*"
     maxAge: 86400, // cachea el preflight 24 h
     optionsSuccessStatus: 204,
 };
 
-app.use(cors(corsOptions));
+app.use(cors(corsOptions)); // Aplicamos CORS antes de las rutas.
 
 // ========================================
 // 3.1. DOCUMENTACIÓN SWAGGER / OPENAPI
@@ -77,22 +80,22 @@ const rutaOpenapi = path.join(rutaDirectorio, "../docs/openapi.yaml");
 const documentoOpenapi = cargarYaml(fs.readFileSync(rutaOpenapi, "utf8"));
 
 app.use(
-  "/api-docs",
-  swaggerUi.serve,
-  swaggerUi.setup(documentoOpenapi, {
-    customSiteTitle: "API de Productos y Servicios - Documentación",
-  })
+    "/api-docs",
+    swaggerUi.serve,
+    swaggerUi.setup(documentoOpenapi, {
+        customSiteTitle: "API de Productos y Servicios - Documentación",
+    }),
 );
 
-app.use (helmet()) // seguridad usamos helmet
-app.use(express.urlencoded())
+app.use(helmet()); // seguridad usamos helmet
+app.use(express.urlencoded());
 app.use(express.json());
 
 // ========================================
 // 4. CONECTAR LAS RUTAS
 // ========================================
-app.use("/api/v1/productos", productosRoutes );
-app.use("/api/v1/servicios", serviciosRoutes );
+app.use("/api/v1/productos", productosRoutes);
+app.use("/api/v1/servicios", serviciosRoutes);
 
 // ========================================
 // 5. INICIAR EL SERVIDOR
@@ -100,3 +103,34 @@ app.use("/api/v1/servicios", serviciosRoutes );
 app.listen(port, () => {
     console.log(`Servidor escuchando en http://localhost:${port}`);
 });
+
+/*
+//Crear producto desde el front...
+//Supongamos que ya has iniciado sesión y el backend ha guardado la cookie JWT en el navegador
+const crearProducto = async () => {
+    try {
+        const respuesta = await fetch(
+            "https://api-postgresql-cors.onrender.com/api/v1/productos",
+            {
+                method: "POST",
+                credentials: "include",  // Permite enviar la cookie de autenticación.
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    nombre: "Teclado",
+                    descripcion: "Teclado mecánico"
+                })
+            }
+        );
+        const datos = await respuesta.json();
+        if (!respuesta.ok) {
+            throw new Error(datos.message || "Error al crear el producto");
+        }
+        console.log("Producto creado:", datos);
+    } catch (error) {
+        console.error(error.message);
+    }
+};
+crearProducto();
+*/
