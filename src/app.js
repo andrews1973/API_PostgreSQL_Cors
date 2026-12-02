@@ -1,3 +1,13 @@
+/**
+ * @fileoverview Punto de entrada de la API de productos y servicios.
+ *
+ * Configura Express con CORS (lista blanca de orígenes), Swagger/OpenAPI,
+ * helmet y los parsers de body, y monta las rutas REST bajo `/api/v1`.
+ *
+ * Arranque: `npm start` o `npm run dev`.
+ * @module app
+ */
+
 import express from "express";
 import helmet from "helmet" //  añadir cabeceras HTTP de seguridad npm i helmet   
 import cors from "cors"; // CORS: permite peticiones desde el frontend

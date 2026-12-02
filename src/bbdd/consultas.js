@@ -1,3 +1,12 @@
+/**
+ * @fileoverview Consultas SQL utilizadas por los modelos de productos y servicios.
+ *
+ * Son cadenas estáticas con parámetros posicionales (`$1`, `$2`, ...) que se
+ * pasan a `pool.query(query, values)`.
+ *
+ * @module bbdd/consultas
+ */
+
 // exportamos las consultas que luego usaremos en ServiciosModel y productosModel
 // no son funciones o metodos son solo string, propiedades de serviciosQueries haremos serviciosQueries.propiedad sin () sin await
 

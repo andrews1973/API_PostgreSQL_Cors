@@ -135,7 +135,9 @@ export const ServicioModelo = {
      * Actualiza un servicio aplicando solo los campos enviados.
      * @async
      * @param {number|string} id - Identificador del servicio.
-     * @param {{nombre?: string, descripcion?: string}} datosActualizar - Campos a modificar.
+     * @param {Object} datosActualizar - Campos a modificar.
+     * @param {string} [datosActualizar.nombre] - Nuevo nombre del servicio.
+     * @param {string} [datosActualizar.descripcion] - Nueva descripción del servicio.
      * @returns {Promise<Servicio[]>} Array con el servicio actualizado (vacío si no existe).
      * @throws {Error} Si falla la consulta a PostgreSQL.
      */

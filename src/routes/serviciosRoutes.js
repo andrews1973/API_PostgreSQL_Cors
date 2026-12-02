@@ -1,3 +1,17 @@
+/**
+ * @fileoverview Rutas REST de servicios, montadas en `/api/v1/servicios`.
+ *
+ * | Método | Ruta | Controlador |
+ * | --- | --- | --- |
+ * | GET | `/` | `getServices` |
+ * | GET | `/:id` | `getServiceById` |
+ * | POST | `/` | `createService` |
+ * | PUT | `/:id` | `updateServiceById` |
+ * | DELETE | `/:id` | `deleteServiceById` |
+ *
+ * @module routes/servicios
+ */
+
 import express from "express";
 
 // ========================================

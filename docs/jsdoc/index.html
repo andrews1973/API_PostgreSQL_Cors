@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Home</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Home</h1>
+
+    
+
+
+
+    
+
+
+    <h3> </h3>
+
+
+
+
+
+
+
+
+
+
+    
+
+
+
+
+    <section>
+        <article><h1>API de Productos y Servicios</h1>
+<p>API REST desarrollada con <strong>Node.js, Express 5 y PostgreSQL (Supabase)</strong> para gestionar
+<strong>productos</strong> y <strong>servicios</strong>. Expone un CRUD completo, documentación interactiva con
+Swagger/OpenAPI y está preparada para desplegarse en <strong>Render</strong>.</p>
+<ul>
+<li>Todos los endpoints viven bajo el prefijo <code>/api/v1</code>.</li>
+<li>Las respuestas son siempre JSON con la forma <code>{ ok, msg, ...datos }</code>.</li>
+<li>CORS configurable mediante <code>CORS_ORIGIN</code>.</li>
+<li>Conexión a base de datos mediante <code>DATABASE_URL</code> (Supabase) o variables <code>DB_*</code> (local).</li>
+</ul>
+<hr>
+<h2>Tabla de contenidos</h2>
+<ol>
+<li><a href="#qu%C3%A9-incluye">Qué incluye</a></li>
+<li><a href="#stack-tecnol%C3%B3gico">Stack tecnológico</a></li>
+<li><a href="#requisitos-previos">Requisitos previos</a></li>
+<li><a href="#estructura-del-proyecto">Estructura del proyecto</a></li>
+<li><a href="#puesta-en-marcha">Puesta en marcha</a>
+<ul>
+<li><a href="#1-clonar-e-instalar">1. Clonar e instalar</a></li>
+<li><a href="#2-configurar-variables-de-entorno">2. Configurar variables de entorno</a></li>
+<li><a href="#3-crear-las-tablas-en-la-base-de-datos">3. Crear las tablas en la base de datos</a></li>
+<li><a href="#4-comprobar-la-conexi%C3%B3n">4. Comprobar la conexión</a></li>
+<li><a href="#5-arrancar-el-servidor">5. Arrancar el servidor</a></li>
+</ul>
+</li>
+<li><a href="#scripts-de-npm">Scripts de npm</a></li>
+<li><a href="#endpoints-de-la-api">Endpoints de la API</a>
+<ul>
+<li><a href="#formato-de-respuesta">Formato de respuesta</a></li>
+<li><a href="#productos">Productos</a></li>
+<li><a href="#servicios">Servicios</a></li>
+<li><a href="#ejemplos-con-curl">Ejemplos con curl</a></li>
+</ul>
+</li>
+<li><a href="#documentaci%C3%B3n-swagger">Documentación Swagger</a></li>
+<li><a href="#colecci%C3%B3n-de-postman">Colección de Postman</a></li>
+<li><a href="#despliegue-en-render">Despliegue en Render</a></li>
+<li><a href="#soluci%C3%B3n-de-problemas">Solución de problemas</a></li>
+<li><a href="#versionado">Versionado</a></li>
+</ol>
+<hr>
+<h2>Qué incluye</h2>
+<ul>
+<li>CRUD completo de <strong>productos</strong> (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code>).</li>
+<li>CRUD completo de <strong>servicios</strong> (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code>).</li>
+<li>Validaciones básicas:
+<ul>
+<li><code>nombre</code> obligatorio al crear (<code>400</code> si falta).</li>
+<li>No se permiten nombres duplicados (<code>409</code> si ya existe).</li>
+<li>Descripción opcional: si se omite se guarda <code>&quot;Sin descripción&quot;</code>.</li>
+<li>En las actualizaciones, los campos omitidos conservan su valor.</li>
+</ul>
+</li>
+<li>Documentación interactiva en <code>/api-docs/</code> generada desde <code>docs/openapi.yaml</code>.</li>
+<li>Middleware de seguridad con <code>helmet</code> y configuración de <code>cors</code>.</li>
+<li>Script de diagnóstico de base de datos (<code>npm run db:check</code>).</li>
+<li>Script SQL idempotente para crear las tablas (<code>supabase/schema.sql</code>).</li>
+</ul>
+<hr>
+<h2>Stack tecnológico</h2>
+<table>
+<thead>
+<tr>
+<th>Componente</th>
+<th>Versión / paquete</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runtime</td>
+<td>Node.js <strong>&gt;= 22</strong></td>
+</tr>
+<tr>
+<td>Framework HTTP</td>
+<td>Express <code>^5.3.0</code></td>
+</tr>
+<tr>
+<td>Base de datos</td>
+<td>PostgreSQL (Supabase o local)</td>
+</tr>
+<tr>
+<td>Cliente PostgreSQL</td>
+<td><code>pg</code> <code>^8.23.1</code></td>
+</tr>
+<tr>
+<td>Documentación</td>
+<td><code>swagger-ui-express</code> + <code>js-yaml</code> (OpenAPI 3.0.3)</td>
+</tr>
+<tr>
+<td>Seguridad / CORS</td>
+<td><code>helmet</code>, <code>cors</code></td>
+</tr>
+<tr>
+<td>Configuración</td>
+<td><code>dotenv</code></td>
+</tr>
+<tr>
+<td>Desarrollo</td>
+<td><code>nodemon</code></td>
+</tr>
+</tbody>
+</table>
+<p>El proyecto usa <strong>ES Modules</strong> (<code>&quot;type&quot;: &quot;module&quot;</code> en <code>package.json</code>).</p>
+<hr>
+<h2>Requisitos previos</h2>
+<ul>
+<li><strong>Node.js 22 o superior</strong> y <code>npm</code>.</li>
+<li>Una base de datos PostgreSQL, en cualquiera de estas dos modalidades:
+<ul>
+<li><strong>Supabase</strong> (recomendado para producción): cadena del <strong>Session pooler</strong> (IPv4),
+con formato <code>postgresql://...?...sslmode=require</code>.</li>
+<li><strong>PostgreSQL local</strong>: host, puerto, usuario, contraseña y base de datos.</li>
+</ul>
+</li>
+</ul>
+<p>Comprueba tu versión de Node:</p>
+<pre class="prettyprint source lang-bash"><code>node -v
+npm -v
+</code></pre>
+<hr>
+<h2>Estructura del proyecto</h2>
+<pre class="prettyprint source"><code>API_PostgreSQL_Cors/
+├── docs/
+│   ├── openapi.yaml           # Contrato OpenAPI 3.0.3 de la API
+│   └── VERSIONING.md          # Política de versionado (SemVer)
+├── postman/
+│   └── API-Progress.postman_collection.json
+├── scripts/
+│   └── check-db.js            # Diagnóstico de conexión y tablas
+├── src/
+│   ├── app.js                 # Arranque, middlewares, rutas y Swagger
+│   ├── bbdd/
+│   │   └── consultas.js       # Consultas SQL parametrizadas
+│   ├── config/
+│   │   └── pg-connect.js      # Pool de conexiones a PostgreSQL
+│   ├── controller/
+│   │   ├── productoController.js
+│   │   └── sevicioController.js
+│   ├── models/
+│   │   ├── ProductoModel.js
+│   │   └── ServicioModel.js
+│   ├── public/
+│   │   └── index.html
+│   └── routes/
+│       ├── productosRoutes.js
+│       └── serviciosRoutes.js
+├── supabase/
+│   └── schema.sql             # Creación de las tablas productos y servicios
+├── .env.example               # Plantilla de variables de entorno
+├── package.json
+└── README.md
+</code></pre>
+<p>Flujo de una petición:</p>
+<pre class="prettyprint source"><code>Ruta → Controlador (validaciones) → Modelo (query SQL) → PostgreSQL
+     ← Modelo (rows) ← Controlador (JSON + status) ←
+</code></pre>
+<hr>
+<h2>Puesta en marcha</h2>
+<h3>1. Clonar e instalar</h3>
+<pre class="prettyprint source lang-bash"><code>git clone &lt;URL_DEL_REPOSITORIO>
+cd API_PostgreSQL_Cors
+npm install
+</code></pre>
+<h3>2. Configurar variables de entorno</h3>
+<p>Copia la plantilla y rellena los valores reales:</p>
+<pre class="prettyprint source lang-bash"><code>cp .env.example .env
+</code></pre>
+<p>Incluye <code>PORT</code>, <code>CORS_ORIGIN</code> (lista de orígenes separados por coma), <code>DATABASE_URL</code> (Supabase) y las variables <code>DB_*</code> para la conexión local.
+3 ejecuta en la terminal</p>
+<pre class="prettyprint source lang-bash"><code>npm run dev
+</code></pre>
+<p><strong>Modo producción:</strong></p>
+<pre class="prettyprint source lang-bash"><code>npm start
+</code></pre>
+<p>Si todo va bien verás:</p>
+<pre class="prettyprint source"><code>Servidor escuchando en http://localhost:3000
+</code></pre>
+<p>Abre la documentación interactiva en:</p>
+<pre class="prettyprint source"><code>http://localhost:3000/api-docs/
+</code></pre>
+<hr>
+<h2>Scripts de npm</h2>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>Comando</th>
+<th>Descripción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm run dev</code></td>
+<td><code>nodemon node src/app.js</code></td>
+<td>Servidor en desarrollo con recarga automática</td>
+</tr>
+<tr>
+<td><code>npm start</code></td>
+<td><code>node src/app.js</code></td>
+<td>Servidor en modo producción</td>
+</tr>
+<tr>
+<td><code>npm run db:check</code></td>
+<td><code>node scripts/check-db.js</code></td>
+<td>Verifica conexión y esquema de la base de datos</td>
+</tr>
+<tr>
+<td><code>npm test</code></td>
+<td>—</td>
+<td>No hay tests implementados todavía</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>Endpoints de la API</h2>
+<p>Base URL local: <code>http://localhost:3000</code></p>
+<table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Ruta</th>
+<th>Descripción</th>
+<th>Códigos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/productos</code></td>
+<td>Lista todos los productos</td>
+<td><code>200</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/productos/:id</code></td>
+<td>Producto por ID</td>
+<td><code>200</code>, <code>404</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/productos</code></td>
+<td>Crea un producto</td>
+<td><code>201</code>, <code>400</code>, <code>409</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/productos/:id</code></td>
+<td>Actualiza un producto</td>
+<td><code>200</code>, <code>400</code>, <code>404</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/productos/:id</code></td>
+<td>Elimina un producto</td>
+<td><code>200</code>, <code>404</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/servicios</code></td>
+<td>Lista todos los servicios</td>
+<td><code>200</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/servicios/:id</code></td>
+<td>Servicio por ID</td>
+<td><code>200</code>, <code>404</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/servicios</code></td>
+<td>Crea un servicio</td>
+<td><code>201</code>, <code>400</code>, <code>409</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/servicios/:id</code></td>
+<td>Actualiza un servicio</td>
+<td><code>200</code>, <code>400</code>, <code>404</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/servicios/:id</code></td>
+<td>Elimina un servicio</td>
+<td><code>200</code>, <code>404</code>, <code>500</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Formato de respuesta</h3>
+<p><strong>Éxito:</strong></p>
+<pre class="prettyprint source lang-json"><code>{
+  &quot;ok&quot;: true,
+  &quot;msg&quot;: &quot;Producto encontrado correctamente.&quot;,
+  &quot;producto&quot;: [
+    { &quot;id&quot;: 1, &quot;nombre&quot;: &quot;Producto 1&quot;, &quot;descripcion&quot;: &quot;Esto es el producto 1&quot; }
+  ]
+}
+</code></pre>
+<p><strong>Error:</strong></p>
+<pre class="prettyprint source lang-json"><code>{
+  &quot;ok&quot;: false,
+  &quot;msg&quot;: &quot;No se ha encontrado ningún producto con ese ID.&quot;
+}
+</code></pre>
+<blockquote>
+<p>Nota: los endpoints <code>GET /:id</code>, <code>PUT /:id</code> y <code>DELETE /:id</code> devuelven el registro
+dentro de un <strong>array</strong>, mientras que <code>POST</code> devuelve un <strong>objeto</strong> en <code>producto</code> /
+<code>servicio</code>.</p>
+</blockquote>
+<h3>Productos</h3>
+<p><strong>Listar</strong></p>
+<pre class="prettyprint source lang-http"><code>GET /api/v1/productos
+</code></pre>
+<p><strong>Obtener por ID</strong></p>
+<pre class="prettyprint source lang-http"><code>GET /api/v1/productos/1
+</code></pre>
+<p><strong>Crear</strong></p>
+<pre class="prettyprint source lang-http"><code>POST /api/v1/productos
+Content-Type: application/json
+
+{
+  &quot;nombre&quot;: &quot;Producto 1&quot;,
+  &quot;descripcion&quot;: &quot;Esto es el producto 1&quot;
+}
+</code></pre>
+<ul>
+<li><code>nombre</code> es obligatorio.</li>
+<li><code>descripcion</code> es opcional.</li>
+<li>Respuesta <code>201</code> con el producto creado.</li>
+<li><code>400</code> si falta <code>nombre</code>; <code>409</code> si el nombre ya existe.</li>
+</ul>
+<p><strong>Actualizar (parcial)</strong></p>
+<pre class="prettyprint source lang-http"><code>PUT /api/v1/productos/1
+Content-Type: application/json
+
+{
+  &quot;descripcion&quot;: &quot;Nueva descripción&quot;
+}
+</code></pre>
+<ul>
+<li>Debes enviar al menos <code>nombre</code> o <code>descripcion</code>.</li>
+<li>Los campos omitidos conservan su valor.</li>
+<li><code>400</code> si no envías ningún campo; <code>404</code> si el ID no existe.</li>
+</ul>
+<p><strong>Eliminar</strong></p>
+<pre class="prettyprint source lang-http"><code>DELETE /api/v1/productos/1
+</code></pre>
+<p>Devuelve el producto eliminado en <code>productoEliminado</code> o <code>404</code> si no existe.</p>
+<h3>Servicios</h3>
+<p>Los endpoints son idénticos, sustituyendo <code>productos</code> por <code>servicios</code> y los nombres de
+las propiedades de respuesta (<code>servicio</code>, <code>servicioActualizado</code>, <code>servicioEliminado</code>):</p>
+<pre class="prettyprint source lang-http"><code>GET    /api/v1/servicios
+GET    /api/v1/servicios/1
+POST   /api/v1/servicios
+PUT    /api/v1/servicios/1
+DELETE /api/v1/servicios/1
+</code></pre>
+<h3>Ejemplos con curl</h3>
+<pre class="prettyprint source lang-bash"><code># Listar productos
+curl http://localhost:3000/api/v1/productos
+
+# Crear un producto
+curl -X POST http://localhost:3000/api/v1/productos \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;nombre&quot;:&quot;Producto 1&quot;,&quot;descripcion&quot;:&quot;Esto es el producto 1&quot;}'
+
+# Obtener un producto por ID
+curl http://localhost:3000/api/v1/productos/1
+
+# Actualizar solo la descripción
+curl -X PUT http://localhost:3000/api/v1/productos/1 \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;descripcion&quot;:&quot;Nueva descripción&quot;}'
+
+# Eliminar un producto
+curl -X DELETE http://localhost:3000/api/v1/productos/1
+</code></pre>
+<p>En PowerShell, <code>curl</code> es un alias de <code>Invoke-WebRequest</code>; usa <code>curl.exe</code> si necesitas
+el comportamiento real de curl.</p>
+<hr>
+<h2>Documentación Swagger</h2>
+<p>La API sirve Swagger UI en:</p>
+<pre class="prettyprint source"><code>http://localhost:3000/api-docs/
+</code></pre>
+<p>El contrato se carga desde <code>docs/openapi.yaml</code> (OpenAPI 3.0.3, versión de contrato
+<code>0.1.0</code>). Desde la interfaz puedes probar todos los endpoints directamente.</p>
+<p>El endpoint <code>/api-docs/</code> también se usa como <strong>health check</strong> en Render.</p>
+<hr>
+<h2>Colección de Postman</h2>
+<p>En <code>postman/API-Progress.postman_collection.json</code> hay una colección con peticiones de
+ejemplo. Para usarla:</p>
+<ol>
+<li>Abre Postman.</li>
+<li><strong>Import</strong> → selecciona el archivo JSON.</li>
+<li>Ajusta la variable de URL base a <code>http://localhost:3000</code> si es necesario.</li>
+</ol>
+<hr>
+<h2>Despliegue en Render</h2>
+<p>La aplicación ya está preparada para Render: escucha en <code>process.env.PORT</code> (con <code>3000</code>
+como alternativa en local), conecta con Supabase mediante <code>DATABASE_URL</code> y configura
+CORS con <code>CORS_ORIGIN</code>.</p>
+<h3>1. Requisitos previos</h3>
+<ul>
+<li>Repositorio del proyecto en GitHub.</li>
+<li>Proyecto de Supabase con las tablas <code>productos</code> y <code>servicios</code> creadas a partir de
+<code>supabase/schema.sql</code>.</li>
+<li>Cadena de conexión del <strong>Session pooler</strong> de Supabase (IPv4).</li>
+</ul>
+<h3>2. Crear el servicio en Render</h3>
+<ol>
+<li>
+<p>Render Dashboard → <strong>New</strong> → <strong>Web Service</strong>.</p>
+</li>
+<li>
+<p>Conecta el repositorio del proyecto.</p>
+</li>
+<li>
+<p>Configura:</p>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runtime</td>
+<td>Node</td>
+</tr>
+<tr>
+<td>Build Command</td>
+<td><code>npm ci</code></td>
+</tr>
+<tr>
+<td>Start Command</td>
+<td><code>npm start</code></td>
+</tr>
+<tr>
+<td>Health Check Path</td>
+<td><code>/api-docs/</code></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>No definas <code>PORT</code>: Render la inyecta automáticamente y la aplicación ya la utiliza.</p>
+</li>
+</ol>
+<h3>3. Variables de entorno en Render</h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DATABASE_URL</code></td>
+<td>URI del Session pooler de Supabase (incluye <code>?sslmode=require</code>)</td>
+</tr>
+<tr>
+<td><code>CORS_ORIGIN</code></td>
+<td>Lista de orígenes separados por coma, p. ej. <code>http://localhost:5173,https://mi-frontend.onrender.com</code></td>
+</tr>
+<tr>
+<td><code>NODE_ENV</code></td>
+<td><code>production</code> (opcional)</td>
+</tr>
+</tbody>
+</table>
+<p>No subas credenciales al repositorio: <code>.env</code> está excluido en <code>.gitignore</code> y
+<code>.env.example</code> solo contiene valores de ejemplo.</p>
+<h3>4. Verificación tras el despliegue</h3>
+<ul>
+<li>En los logs debe aparecer <code>Servidor escuchando...</code>.</li>
+<li><code>GET https://&lt;servicio&gt;.onrender.com/api/v1/productos</code> debe responder <code>200</code>.</li>
+<li>La documentación debe cargar en <code>https://&lt;servicio&gt;.onrender.com/api-docs/</code>.</li>
+<li>Desde el frontend desplegado, las peticiones no deben mostrar errores de CORS.</li>
+</ul>
+<hr>
+<ul>
+<li><code>getaddrinfo ENOTFOUND db.&lt;ref&gt;.supabase.co</code>: estás usando la conexión directa (solo IPv6).
+Usa la URI del <strong>Session pooler</strong>.</li>
+<li><code>relation &quot;productos&quot; does not exist</code>: ejecuta <code>supabase/schema.sql</code> en el SQL Editor de
+Supabase.</li>
+<li>CORS bloqueado: el origen debe coincidir exactamente con uno de los de <code>CORS_ORIGIN</code>
+(esquema, dominio y sin barra final; <code>localhost</code> y <code>127.0.0.1</code> son distintos).</li>
+<li>En el plan gratuito, el servicio se suspende por inactividad y la primera petición puede
+tardar unos segundos.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Síntoma</th>
+<th>Causa probable</th>
+<th>Solución</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>getaddrinfo ENOTFOUND db.&lt;ref&gt;.supabase.co</code></td>
+<td>Conexión directa de Supabase (solo IPv6)</td>
+<td>Usa la URI del <strong>Session pooler</strong> (IPv4)</td>
+</tr>
+<tr>
+<td><code>relation &quot;productos&quot; does not exist</code></td>
+<td>Faltan las tablas</td>
+<td>Ejecuta <code>supabase/schema.sql</code> en el SQL Editor de Supabase</td>
+</tr>
+<tr>
+<td>CORS bloqueado desde el frontend</td>
+<td><code>CORS_ORIGIN</code> no coincide</td>
+<td>Debe ser el origen exacto (esquema + dominio, sin barra final)</td>
+</tr>
+<tr>
+<td><code>DATABASE_URL no es una cadena PostgreSQL</code></td>
+<td>Se pegó una URL <code>https://</code> en lugar de <code>postgresql://</code></td>
+<td>Copia la <em>Connection string → URI</em> del Session pooler</td>
+</tr>
+<tr>
+<td>El servidor no arranca por el puerto</td>
+<td>Puerto ocupado</td>
+<td>Cambia <code>PORT</code> en <code>.env</code></td>
+</tr>
+<tr>
+<td>Primera petición lenta en Render (plan gratuito)</td>
+<td>El servicio se suspende por inactividad</td>
+<td>Es normal; la primera petición tarda unos segundos</td>
+</tr>
+<tr>
+<td><code>npm run db:check</code> falla</td>
+<td>Credenciales, host o tablas incorrectas</td>
+<td>Revisa <code>.env</code> y ejecuta <code>supabase/schema.sql</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>Versionado</h2>
+<p>El proyecto sigue <strong>Semantic Versioning 2.0.0</strong>. Los detalles están en
+<a href="docs/VERSIONING.md"><code>docs/VERSIONING.md</code></a>.</p>
+<table>
+<thead>
+<tr>
+<th>Dónde</th>
+<th>Campo</th>
+<th>Qué versiona</th>
+<th>Valor actual</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/openapi.yaml</code></td>
+<td><code>info.version</code></td>
+<td>Contrato de la API</td>
+<td><code>0.1.0</code></td>
+</tr>
+<tr>
+<td><code>docs/openapi.yaml</code></td>
+<td><code>openapi</code></td>
+<td>Versión de la especificación OpenAPI</td>
+<td><code>3.0.3</code></td>
+</tr>
+<tr>
+<td><code>package.json</code></td>
+<td><code>version</code></td>
+<td>Versión del paquete npm</td>
+<td><code>1.0.0</code></td>
+</tr>
+</tbody>
+</table>
+<p>Mientras el MAJOR sea <code>0</code>, la API se considera no estable.</p></article>
+    </section>
+
+
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-app.html">app</a></li><li><a href="module-bbdd_consultas.html">bbdd/consultas</a></li><li><a href="module-config_pg-connect.html">config/pg-connect</a></li><li><a href="module-controller_productos.html">controller/productos</a></li><li><a href="module-controller_servicios.html">controller/servicios</a></li><li><a href="module-routes_productos.html">routes/productos</a></li><li><a href="module-routes_servicios.html">routes/servicios</a></li></ul><h3>Global</h3><ul><li><a href="global.html#ProductoModelo">ProductoModelo</a></li><li><a href="global.html#ServicioModelo">ServicioModelo</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Wed Dec 02 2026 15:27:29 GMT+0100 (hora estándar de Europa central)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

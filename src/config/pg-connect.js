@@ -1,3 +1,13 @@
+/**
+ * @fileoverview Configuración y pool de conexiones a PostgreSQL.
+ *
+ * Si `DATABASE_URL` es una cadena `postgres://` o `postgresql://` se usa esa
+ * conexión (Supabase/Render). En caso contrario se usan las variables `DB_*`
+ * para una base de datos local.
+ *
+ * @module config/pg-connect
+ */
+
 import { Pool } from "pg"; // importamos la clase
 import "dotenv/config";
 
@@ -30,10 +40,11 @@ const configuracion = esCadenaPostgres
         port: process.env.DB_PORT,
     };
 
-// instaciar objeto, exportamos esta varialble, la importaremos en los modelos con import {pool} from "../config/db-connect.js";
-// Creamos el pool de conexiones.
-// lo usaremos en los modelos donde lo importaremos, para conectarnos a la base de datos y hacer consultas, 
-// usaremos .query(query,[valores]) en vez de connect()
+/**
+ * Pool de conexiones reutilizable de PostgreSQL.
+ * Se importa en los modelos y se usa con `pool.query(query, values)`.
+ * @type {Object}
+ */
 export const pool = new Pool(configuracion);
 
 // 127.0.0.1:27017/api_node_pg

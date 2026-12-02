@@ -148,74 +148,8 @@ Copia la plantilla y rellena los valores reales:
 ```bash
 cp .env.example .env
 ```
-<<<<<<< HEAD
-
-En Windows (PowerShell):
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Contenido de `.env`:
-
-```dotenv
-# Puerto HTTP del servidor
-PORT=3000
-
-# Origen permitido por CORS (frontend)
-CORS_ORIGIN=http://localhost:5173
-
-# Opción A (recomendada): cadena de conexión PostgreSQL / Supabase
-DATABASE_URL=postgresql://USUARIO:PASSWORD@HOST:PUERTO/postgres?sslmode=require
-
-# Opción B: conexión local (solo se usa si DATABASE_URL está vacía o no es válida)
-DB_USER=
-DB_HOST=
-DB_DATABASE=
-DB_PASSWORD=
-DB_PORT=5432
-```
-
-**Prioridad de conexión:** si `DATABASE_URL` empieza por `postgresql://` o `postgres://`,
-se usa esa cadena con SSL. En caso contrario, se usan las variables `DB_*`.
-
-> Nunca subas el archivo `.env` al repositorio: ya está excluido en `.gitignore`.
-
-### 3. Crear las tablas en la base de datos
-
-**Con Supabase:**
-
-1. Abre tu proyecto en [Supabase](https://supabase.com).
-2. Ve a **SQL Editor**.
-3. Pega el contenido de `supabase/schema.sql` y pulsa **Run**.
-
-**Con PostgreSQL local:**
-
-```bash
-psql -U <usuario> -d <base_de_datos> -f supabase/schema.sql
-```
-
-El script es idempotente: crea las tablas `productos` y `servicios` solo si no existen
-y no borra datos.
-
-### 4. Comprobar la conexión
-
-```bash
-npm run db:check
-```
-
-Este comando (solo lectura) muestra la base de datos, el usuario, la versión de
-PostgreSQL y el número de filas de cada tabla. Si falta alguna tabla o la conexión
-falla, indica cómo solucionarlo.
-
-### 5. Arrancar el servidor
-
-**Modo desarrollo** (reinicio automático con `nodemon`):
-
-=======
 Incluye `PORT`, `CORS_ORIGIN` (lista de orígenes separados por coma), `DATABASE_URL` (Supabase) y las variables `DB_*` para la conexión local.
 3 ejecuta en la terminal
->>>>>>> a01f9ab (añadido nuevos metodos cors)
 ```bash
 npm run dev
 ```
@@ -464,9 +398,6 @@ No subas credenciales al repositorio: `.env` está excluido en `.gitignore` y
 
 ---
 
-<<<<<<< HEAD
-## Solución de problemas
-=======
 - `getaddrinfo ENOTFOUND db.<ref>.supabase.co`: estás usando la conexión directa (solo IPv6).
   Usa la URI del **Session pooler**.
 - `relation "productos" does not exist`: ejecuta `supabase/schema.sql` en el SQL Editor de
@@ -475,7 +406,6 @@ No subas credenciales al repositorio: `.env` está excluido en `.gitignore` y
   (esquema, dominio y sin barra final; `localhost` y `127.0.0.1` son distintos).
 - En el plan gratuito, el servicio se suspende por inactividad y la primera petición puede
   tardar unos segundos.
->>>>>>> a01f9ab (añadido nuevos metodos cors)
 
 | Síntoma | Causa probable | Solución |
 | --- | --- | --- |

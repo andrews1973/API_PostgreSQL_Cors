@@ -130,7 +130,9 @@ export const ProductoModelo = {
    * Actualiza un producto aplicando solo los campos enviados.
    * @async
    * @param {number|string} id - Identificador del producto.
-   * @param {{nombre?: string, descripcion?: string}} datosActualizar - Campos a modificar.
+   * @param {Object} datosActualizar - Campos a modificar.
+   * @param {string} [datosActualizar.nombre] - Nuevo nombre del producto.
+   * @param {string} [datosActualizar.descripcion] - Nueva descripción del producto.
    * @returns {Promise<Producto[]>} Array con el producto actualizado (vacío si no existe).
    * @throws {Error} Si falla la consulta a PostgreSQL.
    */

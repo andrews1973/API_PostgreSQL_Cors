@@ -1,3 +1,17 @@
+/**
+ * @fileoverview Rutas REST de productos, montadas en `/api/v1/productos`.
+ *
+ * | Método | Ruta | Controlador |
+ * | --- | --- | --- |
+ * | GET | `/` | `getProducts` |
+ * | GET | `/:id` | `getProductById` |
+ * | POST | `/` | `createProduct` |
+ * | PUT | `/:id` | `updateProductById` |
+ * | DELETE | `/:id` | `deleteProductById` |
+ *
+ * @module routes/productos
+ */
+
 import express from "express";
 
 // ========================================

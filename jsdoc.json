@@ -1,0 +1,22 @@
+{
+  "source": {
+    "include": ["./src"],
+    "includePattern": ".+\\.js(doc|x)?$",
+    "exclude": ["node_modules/", "docs"]
+  },
+  "plugins": ["plugins/markdown"],
+  "opts": {
+    "destination": "./docs/jsdoc/",
+    "recurse": true,
+    "recurseDepth": 10,
+    "encoding": "utf8",
+    "readme": "README.md"
+  },
+  "metadata": {
+    "title": "API de Productos y Servicios"
+  },
+  "templates": {
+    "cleverLinks": true,
+    "monospaceLinks": false
+  }
+}
