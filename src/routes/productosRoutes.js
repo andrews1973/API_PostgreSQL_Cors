@@ -13,6 +13,8 @@
  */
 
 import express from "express";
+import { param, body } from "express-validator";
+import { validateInputs } from "../midelwares/validateInputs.js";
 
 // ========================================
 // 1. IMPORTAR LOS CONTROLADORES
@@ -33,15 +35,89 @@ const routerProductos = express.Router();
 routerProductos.get("/", getProducts);
 
 // GET "/productos/:id"
-routerProductos.get("/:id", getProductById)
+routerProductos.get(
+  "/:id",
+  [
+    // Comprueba que el ID de la URL sea un número entero positivo.
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del producto debe ser un número entero positivo"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  getProductById
+);
 
 // POST "/productos"
-routerProductos.post("/", createProduct);
+routerProductos.post(
+  "/",
+  [
+    // Comprueba que el nombre no esté vacío y no supere los 150 caracteres.
+    body("nombre")
+      .trim()
+      .notEmpty()
+      .withMessage("El campo nombre es obligatorio")
+      .isLength({ max: 150 })
+      .withMessage("El nombre no puede superar los 150 caracteres"),
+
+    // Comprueba que la descripción no esté vacía.
+    body("descripcion")
+      .trim()
+      .notEmpty()
+      .withMessage("El campo descripción es obligatorio"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  createProduct
+);
 
 // PUT "/producto/:id"
-routerProductos.put("/:id", updateProductById)
+routerProductos.put(
+  "/:id",
+  [
+    // Comprueba que el ID de la URL sea un número entero positivo.
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del producto debe ser un número entero positivo"),
+
+    // Campos opcionales: permite actualizaciones parciales.
+    // Si el nombre viene informado, no puede estar vacío ni superar 150 caracteres.
+    body("nombre")
+      .optional()
+      .trim()
+      .notEmpty()
+      .withMessage("El nombre no puede estar vacío")
+      .isLength({ max: 150 })
+      .withMessage("El nombre no puede superar los 150 caracteres"),
+
+    // Si la descripción viene informada, no puede estar vacía.
+    body("descripcion")
+      .optional()
+      .trim()
+      .notEmpty()
+      .withMessage("La descripción no puede estar vacía"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  updateProductById
+);
 
 // DELETE "/producto/:id"
-routerProductos.delete("/:id", deleteProductById)
+routerProductos.delete(
+  "/:id",
+  [
+    // Comprueba que el ID de la URL sea un número entero positivo.
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del producto debe ser un número entero positivo"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  deleteProductById
+);
 
 export default routerProductos;

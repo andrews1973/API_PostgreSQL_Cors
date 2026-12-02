@@ -54,14 +54,6 @@ export const createService = async (req, res) => {
     // Recogemos los datos enviados en el body.
     const { nombre, descripcion } = req.body;
 
-    // Comprobamos si el nombre es obligatorio.
-    if (!nombre) {
-      return res.status(400).json({
-        ok: false,
-        msg: "El nombre del servicio es obligatorio",
-      });
-    }
-
     // Comprobamos si ya existe un servicio con ese nombre, devuelve un array con el servicio.
     // Si no existe, devuelve un array vacío, conexion a bd.
     const existeSevicio = await ServicioModelo.findByName(nombre);

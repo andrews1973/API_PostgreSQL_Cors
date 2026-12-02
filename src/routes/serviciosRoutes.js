@@ -1,3 +1,4 @@
+
 /**
  * @fileoverview Rutas REST de servicios, montadas en `/api/v1/servicios`.
  *
@@ -13,33 +14,116 @@
  */
 
 import express from "express";
+import { param, body } from "express-validator";
+import { validateInputs } from "../midelwares/validateInputs.js";
 
 // ========================================
 // 1. IMPORTAR LOS CONTROLADORES
 // ========================================
-import {deleteServiceById, getServiceById, getServices, createService, updateServiceById} from "../controller/sevicioController.js";
+import {
+  deleteServiceById,
+  getServiceById,
+  getServices,
+  createService,
+  updateServiceById
+} from "../controller/sevicioController.js";
 
 // ========================================
 // 2. CREAR EL ROUTER
 // ========================================
 const routerServicios = express.Router();
 
-
 // ========================================
 // 3. DEFINIR LAS RUTAS
 // ========================================
+
+// GET: obtener todos los servicios.
 routerServicios.get("/", getServices);
 
-routerServicios.get("/:id", getServiceById)
+// GET: obtener un servicio por su ID.
+routerServicios.get(
+  "/:id",
+  [
+    // Comprueba que el ID de la URL sea un número entero positivo.
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del servicio debe ser un número entero positivo"),
 
-routerServicios.post("/", createService);
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  getServiceById
+);
 
-routerServicios.put("/:id", updateServiceById)
+// POST: crear un nuevo servicio.
+routerServicios.post(
+  "/",
+  [
+    // Comprueba que el nombre no esté vacío.
+    body("nombre")
+      .trim()
+      .notEmpty()
+      .withMessage("El campo nombre es obligatorio"),
 
-routerServicios.delete("/:id", deleteServiceById)
+    // Comprueba que la descripción no esté vacía.
+    body("descripcion")
+      .trim()
+      .notEmpty()
+      .withMessage("El campo descripción es obligatorio"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  createService
+);
+
+// PUT: actualizar un servicio por su ID.
+routerServicios.put(
+  "/:id",
+  [
+    // Comprueba que el ID de la URL sea un número entero positivo.
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del servicio debe ser un número entero positivo"),
+
+    // Campos opcionales: permite actualizaciones parciales.
+    // Si el nombre viene informado, no puede estar vacío.
+    body("nombre")
+      .optional()
+      .trim()
+      .notEmpty()
+      .withMessage("El nombre no puede estar vacío"),
+
+    // Si la descripción viene informada, no puede estar vacía.
+    body("descripcion")
+      .optional()
+      .trim()
+      .notEmpty()
+      .withMessage("La descripción no puede estar vacía"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  updateServiceById
+);
+
+// DELETE: eliminar un servicio por su ID.
+routerServicios.delete(
+  "/:id",
+  [
+    // Comprueba que el ID de la URL sea un número entero positivo.
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del servicio debe ser un número entero positivo"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  deleteServiceById
+);
 
 // ========================================
 // 4. EXPORTAR EL ROUTER
 // ========================================
-
 export default routerServicios;
+
