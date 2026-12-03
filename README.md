@@ -39,13 +39,14 @@ Swagger/OpenAPI y está preparada para desplegarse en **Render**.
 
 ## Qué incluye
 
-- CRUD completo de **productos** (`GET`, `POST`, `PUT`, `DELETE`).
-- CRUD completo de **servicios** (`GET`, `POST`, `PUT`, `DELETE`).
+- CRUD completo de **productos** (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`).
+- CRUD completo de **servicios** (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`).
 - Validaciones básicas:
-  - `nombre` obligatorio al crear (`400` si falta).
+  - `nombre` obligatorio al crear (`400` si falta) y limitado a 150 caracteres.
   - No se permiten nombres duplicados (`409` si ya existe).
-  - Descripción opcional: si se omite se guarda `"Sin descripción"`.
-  - En las actualizaciones, los campos omitidos conservan su valor.
+  - Descripción opcional al crear: si se omite se guarda `"Sin descripción"`.
+  - `PUT` reemplaza el recurso completo (`nombre` y `descripcion` obligatorios).
+  - `PATCH` actualiza parcialmente: los campos omitidos conservan su valor.
 - Documentación interactiva en `/api-docs/` generada desde `docs/openapi.yaml`.
 - Middleware de seguridad con `helmet` y configuración de `cors`.
 - Script de diagnóstico de base de datos (`npm run db:check`).
@@ -194,12 +195,14 @@ Base URL local: `http://localhost:3000`
 | `GET` | `/api/v1/productos` | Lista todos los productos | `200`, `500` |
 | `GET` | `/api/v1/productos/:id` | Producto por ID | `200`, `404`, `500` |
 | `POST` | `/api/v1/productos` | Crea un producto | `201`, `400`, `409`, `500` |
-| `PUT` | `/api/v1/productos/:id` | Actualiza un producto | `200`, `400`, `404`, `500` |
+| `PUT` | `/api/v1/productos/:id` | Reemplaza un producto | `200`, `400`, `404`, `500` |
+| `PATCH` | `/api/v1/productos/:id` | Actualiza parcialmente un producto | `200`, `400`, `404`, `500` |
 | `DELETE` | `/api/v1/productos/:id` | Elimina un producto | `200`, `404`, `500` |
 | `GET` | `/api/v1/servicios` | Lista todos los servicios | `200`, `500` |
 | `GET` | `/api/v1/servicios/:id` | Servicio por ID | `200`, `404`, `500` |
 | `POST` | `/api/v1/servicios` | Crea un servicio | `201`, `400`, `409`, `500` |
-| `PUT` | `/api/v1/servicios/:id` | Actualiza un servicio | `200`, `400`, `404`, `500` |
+| `PUT` | `/api/v1/servicios/:id` | Reemplaza un servicio | `200`, `400`, `404`, `500` |
+| `PATCH` | `/api/v1/servicios/:id` | Actualiza parcialmente un servicio | `200`, `400`, `404`, `500` |
 | `DELETE` | `/api/v1/servicios/:id` | Elimina un servicio | `200`, `404`, `500` |
 
 ### Formato de respuesta
@@ -225,7 +228,7 @@ Base URL local: `http://localhost:3000`
 }
 ```
 
-> Nota: los endpoints `GET /:id`, `PUT /:id` y `DELETE /:id` devuelven el registro
+> Nota: los endpoints `GET /:id`, `PUT /:id`, `PATCH /:id` y `DELETE /:id` devuelven el registro
 > dentro de un **array**, mientras que `POST` devuelve un **objeto** en `producto` /
 > `servicio`.
 
@@ -260,10 +263,25 @@ Content-Type: application/json
 - Respuesta `201` con el producto creado.
 - `400` si falta `nombre`; `409` si el nombre ya existe.
 
-**Actualizar (parcial)**
+**Reemplazar (completo)**
 
 ```http
 PUT /api/v1/productos/1
+Content-Type: application/json
+
+{
+  "nombre": "Producto actualizado",
+  "descripcion": "Nueva descripción"
+}
+```
+
+- `nombre` y `descripcion` son obligatorios.
+- `400` si falta alguno o está vacío; `404` si el ID no existe.
+
+**Actualizar parcialmente**
+
+```http
+PATCH /api/v1/productos/1
 Content-Type: application/json
 
 {
@@ -273,7 +291,7 @@ Content-Type: application/json
 
 - Debes enviar al menos `nombre` o `descripcion`.
 - Los campos omitidos conservan su valor.
-- `400` si no envías ningún campo; `404` si el ID no existe.
+- `400` si no envías ningún campo o envías uno vacío; `404` si el ID no existe.
 
 **Eliminar**
 
@@ -293,6 +311,7 @@ GET    /api/v1/servicios
 GET    /api/v1/servicios/1
 POST   /api/v1/servicios
 PUT    /api/v1/servicios/1
+PATCH  /api/v1/servicios/1
 DELETE /api/v1/servicios/1
 ```
 
@@ -310,8 +329,13 @@ curl -X POST http://localhost:3000/api/v1/productos \
 # Obtener un producto por ID
 curl http://localhost:3000/api/v1/productos/1
 
-# Actualizar solo la descripción
+# Reemplazar un producto (nombre y descripción obligatorios)
 curl -X PUT http://localhost:3000/api/v1/productos/1 \
+  -H "Content-Type: application/json" \
+  -d '{"nombre":"Producto 1","descripcion":"Nueva descripción"}'
+
+# Actualizar solo la descripción
+curl -X PATCH http://localhost:3000/api/v1/productos/1 \
   -H "Content-Type: application/json" \
   -d '{"descripcion":"Nueva descripción"}'
 

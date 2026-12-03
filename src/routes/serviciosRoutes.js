@@ -8,6 +8,7 @@
  * | GET | `/:id` | `getServiceById` |
  * | POST | `/` | `createService` |
  * | PUT | `/:id` | `updateServiceById` |
+ * | PATCH | `/:id` | `updateServiceById` |
  * | DELETE | `/:id` | `deleteServiceById` |
  *
  * @module routes/servicios
@@ -59,11 +60,13 @@ routerServicios.get(
 routerServicios.post(
   "/",
   [
-    // Comprueba que el nombre no esté vacío.
+    // Comprueba que el nombre no esté vacío y no supere los 150 caracteres.
     body("nombre")
       .trim()
       .notEmpty()
-      .withMessage("El campo nombre es obligatorio"),
+      .withMessage("El campo nombre es obligatorio")
+      .isLength({ max: 150 })
+      .withMessage("El nombre no puede superar los 150 caracteres"),
 
     // Comprueba que la descripción no esté vacía.
     body("descripcion")
@@ -77,7 +80,8 @@ routerServicios.post(
   createService
 );
 
-// PUT: actualizar un servicio por su ID.
+// PUT: reemplazar un servicio por su ID.
+// Reemplazo completo: nombre y descripción son obligatorios.
 routerServicios.put(
   "/:id",
   [
@@ -86,13 +90,44 @@ routerServicios.put(
       .isInt({ min: 1 })
       .withMessage("El ID del servicio debe ser un número entero positivo"),
 
-    // Campos opcionales: permite actualizaciones parciales.
-    // Si el nombre viene informado, no puede estar vacío.
+    // Comprueba que el nombre no esté vacío y no supere los 150 caracteres.
+    body("nombre")
+      .trim()
+      .notEmpty()
+      .withMessage("El nombre es obligatorio")
+      .isLength({ max: 150 })
+      .withMessage("El nombre no puede superar los 150 caracteres"),
+
+    // Comprueba que la descripción no esté vacía.
+    body("descripcion")
+      .trim()
+      .notEmpty()
+      .withMessage("La descripción es obligatoria"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  updateServiceById
+);
+
+// PATCH: actualizar parcialmente un servicio por su ID.
+// Solo se validan los campos enviados.
+routerServicios.patch(
+  "/:id",
+  [
+    // Comprueba que el ID de la URL sea un número entero positivo.
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del servicio debe ser un número entero positivo"),
+
+    // Si el nombre viene informado, no puede estar vacío ni superar 150 caracteres.
     body("nombre")
       .optional()
       .trim()
       .notEmpty()
-      .withMessage("El nombre no puede estar vacío"),
+      .withMessage("El nombre no puede estar vacío")
+      .isLength({ max: 150 })
+      .withMessage("El nombre no puede superar los 150 caracteres"),
 
     // Si la descripción viene informada, no puede estar vacía.
     body("descripcion")
@@ -126,4 +161,3 @@ routerServicios.delete(
 // 4. EXPORTAR EL ROUTER
 // ========================================
 export default routerServicios;
-

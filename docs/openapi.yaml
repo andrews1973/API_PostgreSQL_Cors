@@ -160,12 +160,80 @@ paths:
     put:
       tags:
         - Productos
-      summary: Actualizar un producto
+      summary: Reemplazar un producto
+      description: |
+        Reemplaza completamente un producto. Es obligatorio enviar `nombre` y
+        `descripcion`; los campos no enviados no se conservan. La respuesta
+        devuelve el producto actualizado dentro de un array.
+      operationId: updateProductoPorId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoReemplazo'
+            examples:
+              completo:
+                summary: Reemplazo completo
+                value:
+                  nombre: Producto actualizado
+                  descripcion: Nueva descripción
+      responses:
+        '200':
+          description: Producto actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoActualizadoRespuesta'
+              example:
+                ok: true
+                msg: Producto actualizado correctamente.
+                productoActualizado:
+                  - id: 1
+                    nombre: Producto actualizado
+                    descripcion: Nueva descripción
+        '400':
+          description: Faltan campos obligatorios o no son válidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+              example:
+                ok: false
+                error:
+                  descripcion:
+                    type: field
+                    value: ""
+                    msg: La descripción es obligatoria
+                    path: descripcion
+                    location: body
+        '404':
+          description: No existe ningún producto con ese ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: No se ha encontrado el producto.
+        '500':
+          description: Error interno al actualizar el producto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Error al actualizar el producto.
+    patch:
+      tags:
+        - Productos
+      summary: Actualizar parcialmente un producto
       description: |
         Actualiza parcialmente un producto. Se debe enviar al menos uno de los
         campos `nombre` o `descripcion`; los campos omitidos conservan su valor
         actual. La respuesta devuelve el producto actualizado dentro de un array.
-      operationId: updateProductoPorId
+      operationId: actualizarParcialProductoPorId
       requestBody:
         required: true
         content:
@@ -393,12 +461,80 @@ paths:
     put:
       tags:
         - Servicios
-      summary: Actualizar un servicio
+      summary: Reemplazar un servicio
+      description: |
+        Reemplaza completamente un servicio. Es obligatorio enviar `nombre` y
+        `descripcion`; los campos no enviados no se conservan. La respuesta
+        devuelve el servicio actualizado dentro de un array.
+      operationId: updateServicioPorId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicioReemplazo'
+            examples:
+              completo:
+                summary: Reemplazo completo
+                value:
+                  nombre: Servicio actualizado
+                  descripcion: Nueva descripción
+      responses:
+        '200':
+          description: Servicio actualizado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicioActualizadoRespuesta'
+              example:
+                ok: true
+                msg: Servicio actualizado correctamente.
+                servicioActualizado:
+                  - id: 1
+                    nombre: Servicio actualizado
+                    descripcion: Nueva descripción
+        '400':
+          description: Faltan campos obligatorios o no son válidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+              example:
+                ok: false
+                error:
+                  descripcion:
+                    type: field
+                    value: ""
+                    msg: La descripción es obligatoria
+                    path: descripcion
+                    location: body
+        '404':
+          description: No existe ningún servicio con ese ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: No se ha encontrado el servicio.
+        '500':
+          description: Error interno al actualizar el servicio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Error al actualizar el servicio.
+    patch:
+      tags:
+        - Servicios
+      summary: Actualizar parcialmente un servicio
       description: |
         Actualiza parcialmente un servicio. Se debe enviar al menos uno de los
         campos `nombre` o `descripcion`; los campos omitidos conservan su valor
         actual. La respuesta devuelve el servicio actualizado dentro de un array.
-      operationId: updateServicioPorId
+      operationId: actualizarParcialServicioPorId
       requestBody:
         required: true
         content:
@@ -581,6 +717,25 @@ components:
           description: Nueva descripción del producto.
           example: Nueva descripción
 
+    ProductoReemplazo:
+      type: object
+      description: |
+        Datos para reemplazar un producto. Ambos campos son obligatorios y no
+        pueden estar vacíos.
+      required:
+        - nombre
+        - descripcion
+      properties:
+        nombre:
+          type: string
+          maxLength: 150
+          description: Nuevo nombre del producto.
+          example: Producto actualizado
+        descripcion:
+          type: string
+          description: Nueva descripción del producto.
+          example: Nueva descripción
+
     Servicio:
       type: object
       description: Servicio almacenado en la tabla `servicios`.
@@ -632,6 +787,25 @@ components:
         descripcion:
           type: string
           nullable: true
+          description: Nueva descripción del servicio.
+          example: Nueva descripción
+
+    ServicioReemplazo:
+      type: object
+      description: |
+        Datos para reemplazar un servicio. Ambos campos son obligatorios y no
+        pueden estar vacíos.
+      required:
+        - nombre
+        - descripcion
+      properties:
+        nombre:
+          type: string
+          maxLength: 150
+          description: Nuevo nombre del servicio.
+          example: Servicio actualizado
+        descripcion:
+          type: string
           description: Nueva descripción del servicio.
           example: Nueva descripción
 
@@ -831,3 +1005,34 @@ components:
           type: string
           description: Descripción del error.
           example: Error del servidor
+
+    ErrorValidacion:
+      type: object
+      description: Errores de validación agrupados por nombre de campo.
+      required:
+        - ok
+        - error
+      properties:
+        ok:
+          type: boolean
+          example: false
+        error:
+          type: object
+          description: Un objeto por cada campo con errores.
+          additionalProperties:
+            type: object
+            properties:
+              type:
+                type: string
+                example: field
+              value:
+                description: Valor recibido en la petición.
+              msg:
+                type: string
+                example: La descripción es obligatoria
+              path:
+                type: string
+                example: descripcion
+              location:
+                type: string
+                example: body

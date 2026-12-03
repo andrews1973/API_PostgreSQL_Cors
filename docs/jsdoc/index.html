@@ -87,14 +87,15 @@ Swagger/OpenAPI y está preparada para desplegarse en <strong>Render</strong>.</
 <hr>
 <h2>Qué incluye</h2>
 <ul>
-<li>CRUD completo de <strong>productos</strong> (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code>).</li>
-<li>CRUD completo de <strong>servicios</strong> (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code>).</li>
+<li>CRUD completo de <strong>productos</strong> (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>).</li>
+<li>CRUD completo de <strong>servicios</strong> (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>).</li>
 <li>Validaciones básicas:
 <ul>
-<li><code>nombre</code> obligatorio al crear (<code>400</code> si falta).</li>
+<li><code>nombre</code> obligatorio al crear (<code>400</code> si falta) y limitado a 150 caracteres.</li>
 <li>No se permiten nombres duplicados (<code>409</code> si ya existe).</li>
-<li>Descripción opcional: si se omite se guarda <code>&quot;Sin descripción&quot;</code>.</li>
-<li>En las actualizaciones, los campos omitidos conservan su valor.</li>
+<li>Descripción opcional al crear: si se omite se guarda <code>&quot;Sin descripción&quot;</code>.</li>
+<li><code>PUT</code> reemplaza el recurso completo (<code>nombre</code> y <code>descripcion</code> obligatorios).</li>
+<li><code>PATCH</code> actualiza parcialmente: los campos omitidos conservan su valor.</li>
 </ul>
 </li>
 <li>Documentación interactiva en <code>/api-docs/</code> generada desde <code>docs/openapi.yaml</code>.</li>
@@ -291,7 +292,13 @@ npm install
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/productos/:id</code></td>
-<td>Actualiza un producto</td>
+<td>Reemplaza un producto</td>
+<td><code>200</code>, <code>400</code>, <code>404</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/api/v1/productos/:id</code></td>
+<td>Actualiza parcialmente un producto</td>
 <td><code>200</code>, <code>400</code>, <code>404</code>, <code>500</code></td>
 </tr>
 <tr>
@@ -321,7 +328,13 @@ npm install
 <tr>
 <td><code>PUT</code></td>
 <td><code>/api/v1/servicios/:id</code></td>
-<td>Actualiza un servicio</td>
+<td>Reemplaza un servicio</td>
+<td><code>200</code>, <code>400</code>, <code>404</code>, <code>500</code></td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/api/v1/servicios/:id</code></td>
+<td>Actualiza parcialmente un servicio</td>
 <td><code>200</code>, <code>400</code>, <code>404</code>, <code>500</code></td>
 </tr>
 <tr>
@@ -349,7 +362,7 @@ npm install
 }
 </code></pre>
 <blockquote>
-<p>Nota: los endpoints <code>GET /:id</code>, <code>PUT /:id</code> y <code>DELETE /:id</code> devuelven el registro
+<p>Nota: los endpoints <code>GET /:id</code>, <code>PUT /:id</code>, <code>PATCH /:id</code> y <code>DELETE /:id</code> devuelven el registro
 dentro de un <strong>array</strong>, mientras que <code>POST</code> devuelve un <strong>objeto</strong> en <code>producto</code> /
 <code>servicio</code>.</p>
 </blockquote>
@@ -375,8 +388,21 @@ Content-Type: application/json
 <li>Respuesta <code>201</code> con el producto creado.</li>
 <li><code>400</code> si falta <code>nombre</code>; <code>409</code> si el nombre ya existe.</li>
 </ul>
-<p><strong>Actualizar (parcial)</strong></p>
+<p><strong>Reemplazar (completo)</strong></p>
 <pre class="prettyprint source lang-http"><code>PUT /api/v1/productos/1
+Content-Type: application/json
+
+{
+  &quot;nombre&quot;: &quot;Producto actualizado&quot;,
+  &quot;descripcion&quot;: &quot;Nueva descripción&quot;
+}
+</code></pre>
+<ul>
+<li><code>nombre</code> y <code>descripcion</code> son obligatorios.</li>
+<li><code>400</code> si falta alguno o está vacío; <code>404</code> si el ID no existe.</li>
+</ul>
+<p><strong>Actualizar parcialmente</strong></p>
+<pre class="prettyprint source lang-http"><code>PATCH /api/v1/productos/1
 Content-Type: application/json
 
 {
@@ -386,7 +412,7 @@ Content-Type: application/json
 <ul>
 <li>Debes enviar al menos <code>nombre</code> o <code>descripcion</code>.</li>
 <li>Los campos omitidos conservan su valor.</li>
-<li><code>400</code> si no envías ningún campo; <code>404</code> si el ID no existe.</li>
+<li><code>400</code> si no envías ningún campo o envías uno vacío; <code>404</code> si el ID no existe.</li>
 </ul>
 <p><strong>Eliminar</strong></p>
 <pre class="prettyprint source lang-http"><code>DELETE /api/v1/productos/1
@@ -399,6 +425,7 @@ las propiedades de respuesta (<code>servicio</code>, <code>servicioActualizado</
 GET    /api/v1/servicios/1
 POST   /api/v1/servicios
 PUT    /api/v1/servicios/1
+PATCH  /api/v1/servicios/1
 DELETE /api/v1/servicios/1
 </code></pre>
 <h3>Ejemplos con curl</h3>
@@ -413,8 +440,13 @@ curl -X POST http://localhost:3000/api/v1/productos \
 # Obtener un producto por ID
 curl http://localhost:3000/api/v1/productos/1
 
-# Actualizar solo la descripción
+# Reemplazar un producto (nombre y descripción obligatorios)
 curl -X PUT http://localhost:3000/api/v1/productos/1 \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;nombre&quot;:&quot;Producto 1&quot;,&quot;descripcion&quot;:&quot;Nueva descripción&quot;}'
+
+# Actualizar solo la descripción
+curl -X PATCH http://localhost:3000/api/v1/productos/1 \
   -H &quot;Content-Type: application/json&quot; \
   -d '{&quot;descripcion&quot;:&quot;Nueva descripción&quot;}'
 
@@ -633,7 +665,7 @@ tardar unos segundos.</li>
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Wed Dec 02 2026 15:27:29 GMT+0100 (hora estándar de Europa central)
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Dec 03 2026 10:40:06 GMT+0100 (hora estándar de Europa central)
 </footer>
 
 <script> prettyPrint(); </script>

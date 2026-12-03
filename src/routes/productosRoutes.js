@@ -7,6 +7,7 @@
  * | GET | `/:id` | `getProductById` |
  * | POST | `/` | `createProduct` |
  * | PUT | `/:id` | `updateProductById` |
+ * | PATCH | `/:id` | `updateProductById` |
  * | DELETE | `/:id` | `deleteProductById` |
  *
  * @module routes/productos
@@ -73,7 +74,8 @@ routerProductos.post(
   createProduct
 );
 
-// PUT "/producto/:id"
+// PUT "/productos/:id"
+// Reemplazo completo: nombre y descripción son obligatorios.
 routerProductos.put(
   "/:id",
   [
@@ -82,7 +84,36 @@ routerProductos.put(
       .isInt({ min: 1 })
       .withMessage("El ID del producto debe ser un número entero positivo"),
 
-    // Campos opcionales: permite actualizaciones parciales.
+    // Comprueba que el nombre no esté vacío y no supere los 150 caracteres.
+    body("nombre")
+      .trim()
+      .notEmpty()
+      .withMessage("El nombre es obligatorio")
+      .isLength({ max: 150 })
+      .withMessage("El nombre no puede superar los 150 caracteres"),
+
+    // Comprueba que la descripción no esté vacía.
+    body("descripcion")
+      .trim()
+      .notEmpty()
+      .withMessage("La descripción es obligatoria"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  updateProductById
+);
+
+// PATCH "/productos/:id"
+// Actualización parcial: solo se validan los campos enviados.
+routerProductos.patch(
+  "/:id",
+  [
+    // Comprueba que el ID de la URL sea un número entero positivo.
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del producto debe ser un número entero positivo"),
+
     // Si el nombre viene informado, no puede estar vacío ni superar 150 caracteres.
     body("nombre")
       .optional()
@@ -105,7 +136,7 @@ routerProductos.put(
   updateProductById
 );
 
-// DELETE "/producto/:id"
+// DELETE "/productos/:id"
 routerProductos.delete(
   "/:id",
   [

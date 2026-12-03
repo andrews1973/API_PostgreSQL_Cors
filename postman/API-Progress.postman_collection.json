@@ -486,7 +486,7 @@
                 "{{productoId}}"
               ]
             },
-            "description": "Actualiza parcialmente un producto. Se debe enviar al menos `nombre` o `descripcion`; los campos omitidos conservan su valor.\n\nLa respuesta devuelve el producto actualizado dentro de un array.\n\nRespuestas documentadas: 200, 400, 404 y 500."
+            "description": "Reemplaza completamente un producto. Es obligatorio enviar `nombre` y `descripcion`; los campos no enviados no se conservan.\n\nLa respuesta devuelve el producto actualizado dentro de un array.\n\nRespuestas documentadas: 200, 400, 404 y 500."
           },
           "response": [
             {
@@ -534,7 +534,7 @@
               "body": "{\n  \"ok\": true,\n  \"msg\": \"Producto actualizado correctamente.\",\n  \"productoActualizado\": [\n    {\n      \"id\": \"productoId\",\n      \"nombre\": \"Actualizado desde Postman\",\n      \"descripcion\": \"Esto es el producto 1\"\n    }\n  ]\n}"
             },
             {
-              "name": "400 - Sin datos para actualizar",
+              "name": "400 - Falta descripción",
               "originalRequest": {
                 "method": "PUT",
                 "header": [
@@ -545,7 +545,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{}",
+                  "raw": "{\n  \"nombre\": \"Producto actualizado {{$timestamp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -575,7 +575,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"ok\": false,\n  \"msg\": \"Debes enviar algún dato para actualizar.\"\n}"
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"descripcion\": {\n      \"type\": \"field\",\n      \"value\": \"\",\n      \"msg\": \"La descripción es obligatoria\",\n      \"path\": \"descripcion\",\n      \"location\": \"body\"\n    }\n  }\n}"
             },
             {
               "name": "404 - No encontrado",
@@ -620,6 +620,160 @@
               ],
               "cookie": [],
               "body": "{\n  \"ok\": false,\n  \"msg\": \"No se ha encontrado el producto.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar parcialmente producto (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 o 404 (ambos documentados)\", function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"producto actualizado con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(true);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "        pm.expect(body.productoActualizado).to.be.an(\"array\").that.is.not.empty;",
+                  "        pm.expect(body.productoActualizado[0]).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Error 404 con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(false);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "description": "Actualiza parcialmente un producto. Envía solo `nombre`, solo `descripcion` o ambos; los campos omitidos conservan su valor.\n\nLa respuesta devuelve el producto actualizado dentro de un array.\n\nRespuestas documentadas: 200, 400, 404 y 500."
+          },
+          "response": [
+            {
+              "name": "200 - Producto actualizado correctamente.",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{productoId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Producto actualizado correctamente.\",\n  \"productoActualizado\": [\n    {\n      \"id\": \"productoId\",\n      \"nombre\": \"Producto 1\",\n      \"descripcion\": \"Descripción actualizada desde Postman\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "400 - Sin datos para actualizar",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{productoId}}"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"Debes enviar algún dato para actualizar.\"\n}"
             }
           ]
         },
@@ -1216,7 +1370,7 @@
                 "{{servicioId}}"
               ]
             },
-            "description": "Actualiza parcialmente un servicio. Se debe enviar al menos `nombre` o `descripcion`; los campos omitidos conservan su valor.\n\nLa respuesta devuelve el servicio actualizado dentro de un array.\n\nRespuestas documentadas: 200, 400, 404 y 500."
+            "description": "Reemplaza completamente un servicio. Es obligatorio enviar `nombre` y `descripcion`; los campos no enviados no se conservan.\n\nLa respuesta devuelve el servicio actualizado dentro de un array.\n\nRespuestas documentadas: 200, 400, 404 y 500."
           },
           "response": [
             {
@@ -1264,7 +1418,7 @@
               "body": "{\n  \"ok\": true,\n  \"msg\": \"Servicio actualizado correctamente.\",\n  \"servicioActualizado\": [\n    {\n      \"id\": \"servicioId\",\n      \"nombre\": \"Actualizado desde Postman\",\n      \"descripcion\": \"Esto es el servicio 1\"\n    }\n  ]\n}"
             },
             {
-              "name": "400 - Sin datos para actualizar",
+              "name": "400 - Falta descripción",
               "originalRequest": {
                 "method": "PUT",
                 "header": [
@@ -1275,7 +1429,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{}",
+                  "raw": "{\n  \"nombre\": \"Servicio actualizado {{$timestamp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1305,7 +1459,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"ok\": false,\n  \"msg\": \"Debes enviar algún dato para actualizar.\"\n}"
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"descripcion\": {\n      \"type\": \"field\",\n      \"value\": \"\",\n      \"msg\": \"La descripción es obligatoria\",\n      \"path\": \"descripcion\",\n      \"location\": \"body\"\n    }\n  }\n}"
             },
             {
               "name": "404 - No encontrado",
@@ -1350,6 +1504,160 @@
               ],
               "cookie": [],
               "body": "{\n  \"ok\": false,\n  \"msg\": \"No se ha encontrado el servicio.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar parcialmente servicio (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 o 404 (ambos documentados)\", function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"La respuesta es JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"servicio actualizado con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(true);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "        pm.expect(body.servicioActualizado).to.be.an(\"array\").that.is.not.empty;",
+                  "        pm.expect(body.servicioActualizado[0]).to.have.all.keys(\"id\", \"nombre\", \"descripcion\");",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Error 404 con estructura correcta\", function () {",
+                  "        pm.expect(body.ok).to.eql(false);",
+                  "        pm.expect(body.msg).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "servicios",
+                "{{servicioId}}"
+              ]
+            },
+            "description": "Actualiza parcialmente un servicio. Envía solo `nombre`, solo `descripcion` o ambos; los campos omitidos conservan su valor.\n\nLa respuesta devuelve el servicio actualizado dentro de un array.\n\nRespuestas documentadas: 200, 400, 404 y 500."
+          },
+          "response": [
+            {
+              "name": "200 - Servicio actualizado correctamente.",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"descripcion\": \"Descripción actualizada desde Postman\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios",
+                    "{{servicioId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"msg\": \"Servicio actualizado correctamente.\",\n  \"servicioActualizado\": [\n    {\n      \"id\": \"servicioId\",\n      \"nombre\": \"Servicio 1\",\n      \"descripcion\": \"Descripción actualizada desde Postman\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "400 - Sin datos para actualizar",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/servicios/{{servicioId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "servicios",
+                    "{{servicioId}}"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"msg\": \"Debes enviar algún dato para actualizar.\"\n}"
             }
           ]
         },
