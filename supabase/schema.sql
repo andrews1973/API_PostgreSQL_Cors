@@ -1,5 +1,5 @@
 -- ============================================================================
--- Esquema requerido por la API (tablas productos y servicios).
+-- Esquema requerido por la API (tablas productos, servicios y users).
 -- Ejecutar en Supabase: SQL Editor -> pegar este archivo -> Run.
 -- Es idempotente: no elimina tablas ni datos existentes.
 -- ============================================================================
@@ -16,15 +16,29 @@ CREATE TABLE IF NOT EXISTS public.servicios (
     descripcion TEXT DEFAULT 'Sin descripción'
 );
 
+CREATE TABLE IF NOT EXISTS public.users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- La tabla de usuarios nunca debe ser accesible con la anon key de Supabase.
+-- La API sigue funcionando porque conecta como `postgres` (propietario).
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+
 -- ============================================================================
--- Row Level Security (OPCIONAL, desactivado por defecto)
+-- Row Level Security (users activado; productos/servicios opcional)
 -- ============================================================================
--- La API conecta con el rol `postgres` (propietario de las tablas), por lo que
--- RLS no le afecta. Actívalo si NO vas a consumir estas tablas con la API REST
--- de Supabase (PostgREST + anon key), para que nadie pueda leerlas o
--- modificarlas desde fuera de tu API.
+-- `users` tiene RLS activado y sin políticas: los roles anon/authenticated no
+-- pueden leer ni escribir directamente. La API no se ve afectada porque conecta
+-- como `postgres`, propietario de las tablas (RLS no aplica al propietario,
+-- salvo que se use FORCE ROW LEVEL SECURITY).
 --
--- Descomenta y ejecuta estas sentencias en el SQL Editor cuando lo necesites:
+-- Para productos y servicios, activa RLS si NO vas a consumirlos con la API
+-- REST de Supabase (PostgREST + anon key):
 --
 -- ALTER TABLE public.productos ENABLE ROW LEVEL SECURITY;
 -- ALTER TABLE public.servicios ENABLE ROW LEVEL SECURITY;

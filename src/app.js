@@ -1,5 +1,5 @@
 /**
- * @fileoverview Punto de entrada de la API de productos y servicios.
+ * @fileoverview Punto de entrada de la API de productos, servicios y usuarios.
  *
  * Configura Express con CORS (lista blanca de orígenes), Swagger/OpenAPI,
  * helmet y los parsers de body, y monta las rutas REST bajo `/api/v1`.
@@ -23,6 +23,7 @@ import { load as cargarYaml } from "js-yaml";
 // importar rutas, las  conectamos con sus url abajo
 import productosRoutes from "./routes/productosRoutes.js";
 import serviciosRoutes from "./routes/serviciosRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 
 // ========================================
 // 1. CREAR LA APLICACIÓN
@@ -96,6 +97,7 @@ app.use(express.json());
 // ========================================
 app.use("/api/v1/productos", productosRoutes);
 app.use("/api/v1/servicios", serviciosRoutes);
+app.use("/api/v1/users", authRoutes);
 
 // ========================================
 // 5. INICIAR EL SERVIDOR

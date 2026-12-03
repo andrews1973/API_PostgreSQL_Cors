@@ -102,3 +102,49 @@ export const productosQueries = {
         RETURNING *
     `,
 };
+
+/**
+ * Consultas SQL de la tabla `users`.
+ * @type {Object<string, string>}
+ */
+export const usuariosQueries = {
+  // Obtener todos los users sin exponer el password.
+  getAllUsers: `
+        SELECT id, name, email, role, created_at FROM users
+    `,
+
+  // Buscar un user por email (para comprobar duplicados).
+  getUserByEmail: `
+        SELECT id FROM users
+        WHERE email = $1
+    `,
+
+  // Buscar un user por ID sin exponer el password.
+  getUserById: `
+        SELECT id, name, email, role, created_at FROM users
+        WHERE id = $1
+    `,
+
+  // Crear un user. El rol lo asigna la base de datos ('user' por defecto).
+  createUser: `
+      INSERT INTO users (name, email, password)
+      VALUES ($1, $2, $3)
+      RETURNING id, name, email, role, created_at;
+    `,
+
+  // Actualizar name y email de un user.
+  updateUserById: `
+        UPDATE users
+        SET name = COALESCE($1, name),
+        email = COALESCE($2, email)
+        WHERE id = $3
+        RETURNING id, name, email, role, created_at
+    `,
+
+  // Eliminar un user sin exponer el password.
+  deleteUserById: `
+        DELETE FROM users
+        WHERE id = $1
+        RETURNING id, name, email, role, created_at
+    `,
+};

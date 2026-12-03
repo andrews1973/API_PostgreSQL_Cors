@@ -6,7 +6,7 @@ import { pool } from "../src/config/pg-connect.js";
  * Uso: npm run db:check
  */
 
-const TABLAS_REQUERIDAS = ["productos", "servicios"];
+const TABLAS_REQUERIDAS = ["productos", "servicios", "users"];
 
 const databaseUrl = (process.env.DATABASE_URL || "").trim();
 const esCadenaPostgres = /^postgres(ql)?:\/\//i.test(databaseUrl);

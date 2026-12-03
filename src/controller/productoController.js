@@ -4,7 +4,7 @@
  */
 
 // ========================================
-// CONTROLADOR PARA OBTENER SERVICIOS
+// CONTROLADOR PARA OBTENER PRODUCTOS
 // ========================================
 import { ProductoModelo } from "../models/ProductoModel.js";
 
@@ -38,7 +38,7 @@ export const getProducts = async (req, res) => {
 };
 
 // ========================================
-// CONTROLADOR PARA CREAR SERVICIOS
+// CONTROLADOR PARA CREAR PRODUCTOS
 // ========================================
 
 /**
@@ -93,7 +93,7 @@ export const createProduct = async (req, res) => {
 };
 
 // ========================================
-// CONTROLADOR PARA OBTENER UN SERVICIO
+// CONTROLADOR PARA OBTENER UN PRODUCTO
 // ========================================
 /**
  * Obtiene un producto por su identificador.
@@ -137,7 +137,7 @@ export const getProductById = async (req, res) => {
 };
 
 // ========================================
-// CONTROLADOR PARA ACTUALIZAR UN SERVICIO
+// CONTROLADOR PARA ACTUALIZAR UN PRODUCTO
 // ========================================
 
 /**
@@ -200,7 +200,7 @@ export const updateProductById = async (req, res) => {
 };
 
 // ========================================
-// CONTROLADOR PARA BORRAR UN SERVICIO
+// CONTROLADOR PARA BORRAR UN PRODUCTO
 // ========================================
 /**
  * Elimina un producto por su identificador.
