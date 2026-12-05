@@ -1,9 +1,6 @@
 import bcrypt from "bcryptjs";
-import cookieParser from 'cookie-parser'
 import { UsuarioModelo } from "../models/userModel.js"; // yo importo el modelo, podriamo importar las funciones
 import { generateJWT } from "../../helpers/jwt.js";
-
-
 
 export const getUsers = async (req, res) => {
   try {
@@ -16,7 +13,6 @@ export const getUsers = async (req, res) => {
       msg: "Users encontrados",
       Users,
     });
-
   } catch (error) {
     console.log(error);
 
@@ -46,50 +42,54 @@ export const createUser = async (req, res) => {
     }
 
     // encriptar la contraseña
-      const salt = bcrypt.genSaltSync(10);
-      const passwordHash = bcrypt.hashSync(password, salt); 
-      console.log(`El password haseado de ${name} es: ${passwordHash}`);
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(password, salt);
+    console.log(`El password haseado de ${name} es: ${passwordHash}`);
 
     // Creamos el usuario.
     const usuario = await UsuarioModelo.create(name, email, passwordHash);
-    console.log('Has creado e insertado en la bd: ');
+    console.log("Has creado e insertado en la bd: ");
     console.log(usuario);
 
     // creamos el token
 
-    const token = await generateJWT(usuario) // es una funcion asincrocrano que gestionamos con new Promise
+    const token = await generateJWT(usuario); // es una funcion asincrocrano que gestionamos con new Promise
     console.log(token);
 
-    // no va ser necesaria porque ya lo controlo en jwt.js
-    /*
-    if (!token){
-      return res.status(401).json({
-        ok: false,
-        msg: "No hay token en la petición"
-      })
-    }
-    */
-
     const cookieOptions = {
-      httpOnly : true, // seguridad para que no nos metan codigo atraves de js
-      secure: process.env.NODE_ENV === 'production', // para que funcione en produccion sin ssl solo http, valor boleano true o false, si esto coincide con la varible de entorno es true si no false
-      sameSite : 'lax', // para que permita origenes de distintos sitios
-      maxAge: 2 * 60 * 60 * 1000 // 2 horas
-    }
+      // Impide que JavaScript del navegador pueda acceder directamente a la cookie mediante document.cookie.
+      httpOnly: true,
 
-    res.cookie = ('token', token, cookieOptions) // necesita un nombre el dato a guardar en las cookies que es el token y el objeto de configuracion
+      // En producción exige HTTPS para enviar la cookie. En desarrollo local permite trabajar con HTTP.
+      // Devuelve true si NODE_ENV es "production" y false en cualquier otro caso.
+      secure: process.env.NODE_ENV === "production",
 
+      // Permite enviar la cookie en peticiones del mismo sitio y en determinadas navegaciones desde otros sitios.
+      // No permite todas las peticiones entre sitios diferentes.
+      sameSite: "lax",
+
+      // Tiempo de vida de la cookie: 2 horas. maxAge se expresa en milisegundos.
+      maxAge: 2 * 60 * 60 * 1000,
+    };
+
+    // Enviamos el JWT al navegador mediante una cookie.
+    res.cookie("token", token, cookieOptions);
+
+    // Devolvemos una respuesta sin incluir la contraseña.
     return res.status(201).json({
       ok: true,
       msg: "Has creado un usuario",
-      usuario,
+      usuario: {
+        id: usuario.id,
+        name: usuario.name,
+        email: usuario.email,
+      },
     });
-
   } catch (error) {
-    console.log(error);
+    console.error(error);
 
-    // Código de PostgreSQL para violación de unicidad, es decir 
-    // dos peticiones simultáneas podrían pasar ambas 
+    // Código de PostgreSQL para violación de unicidad, es decir
+    // dos peticiones simultáneas podrían pasar ambas
     // el if y una fallaría al insertar por el UNIQUE. Eso ya lo cubres con el catch del código 23505
     if (error.code === "23505") {
       return res.status(409).json({
@@ -131,7 +131,6 @@ export const getUserById = async (req, res) => {
       msg: "usuario encontrado correctamente.",
       usuario: userExiste,
     });
-
   } catch (error) {
     console.log(error);
 
@@ -157,7 +156,7 @@ export const updateUserById = async (req, res) => {
     // Comprobamos que se envíen datos para actualizar.
     if (
       datosActualizar.name === undefined &&
-      datosActualizar.email === undefined 
+      datosActualizar.email === undefined
     ) {
       return res.status(400).json({
         ok: false,
@@ -168,7 +167,7 @@ export const updateUserById = async (req, res) => {
     // Llamamos al modelo pasando el ID y el objeto.
     const userActualizado = await UsuarioModelo.updateUserById(
       id,
-      datosActualizar
+      datosActualizar,
     );
 
     // Comprobamos si existe el usuario.
@@ -185,7 +184,6 @@ export const updateUserById = async (req, res) => {
       msg: "usuario actualizado correctamente.",
       UserActualizado,
     });
-
   } catch (error) {
     console.log(error);
 
@@ -230,7 +228,6 @@ export const deleteUserById = async (req, res) => {
       msg: "usuario eliminado correctamente.",
       userEliminado,
     });
-
   } catch (error) {
     console.log(error);
 
@@ -240,4 +237,3 @@ export const deleteUserById = async (req, res) => {
     });
   }
 };
-
