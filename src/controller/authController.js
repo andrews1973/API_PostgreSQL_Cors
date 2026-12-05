@@ -94,7 +94,7 @@ export const getUserById = async (req, res) => {
     return res.status(200).json({
       ok: true,
       msg: "User encontrado correctamente.",
-      User,
+      User: userExiste,
     });
 
   } catch (error) {
@@ -131,13 +131,13 @@ export const updateUserById = async (req, res) => {
     }
 
     // Llamamos al modelo pasando el ID y el objeto.
-    const UserActualizado = await UserModelo.updateUserById(
+    const userActualizado = await UserModelo.updateUserById(
       id,
       datosActualizar
     );
 
     // Comprobamos si existe el User.
-    if (UserActualizado.length === 0) {
+    if (userActualizado.length === 0) {
       return res.status(404).json({
         ok: false,
         msg: "No se ha encontrado el User.",
@@ -179,10 +179,10 @@ export const deleteUserById = async (req, res) => {
     const { id } = req.params;
 
     // Eliminamos el User mediante el modelo.
-    const UserEliminado = await UserModelo.deleteUserById(id);
+    const userEliminado = await UserModelo.deleteUserById(id);
 
     // Comprobamos si existe el User.
-    if (UserEliminado.length === 0) {
+    if (userEliminado.length === 0) {
       return res.status(404).json({
         ok: false,
         msg: "No se ha encontrado el User.",
@@ -193,7 +193,7 @@ export const deleteUserById = async (req, res) => {
     return res.status(200).json({
       ok: true,
       msg: "User eliminado correctamente.",
-      UserEliminado,
+      userEliminado,
     });
 
   } catch (error) {
