@@ -46,21 +46,3 @@ const configuracion = esCadenaPostgres
  * @type {Object}
  */
 export const pool = new Pool(configuracion);
-
-// 127.0.0.1:27017/api_node_pg
-
-// Podemos probar la conexion pero no lo haremos aqui. 
-// Ejecuta directamente una consulta SQL usando una conexión disponible del pool y la libera automáticamente al terminar. 
-/*
-const dbConnect = async () => {
-  try {
-    const res = await pool.query("SELECT NOW()"); // retorna la fecha
-    console.log("Base de datos PostgreSQL local conectada:", res.rows[0].now);
-  } catch (error) {
-    console.error("Error al conectar a PostgreSQL:", error);
-  }
-}
-
-dbConnect();
-
-*/

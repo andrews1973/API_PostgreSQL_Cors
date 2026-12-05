@@ -1,10 +1,11 @@
-import { UserModelo } from "../models/userModel.js";
+import { UsuarioModelo } from "../models/userModel.js";
+import bcrypt from "bcryptjs";
 
 
 export const getUsers = async (req, res) => {
   try {
     // Buscamos todos los Users.
-    const Users = await UserModelo.findAll();
+    const Users = await UsuarioModelo.findAll();
 
     // Devolvemos los Users encontrados.
     return res.status(200).json({
@@ -32,7 +33,7 @@ export const createUser = async (req, res) => {
     // Recogemos los datos enviados en el body. El rol no se acepta desde el cliente: la base de datos asigna 'user' por defecto.
     const { name, email, password } = req.body;
 
-    const existeUserMail = await UserModelo.findByEmail(email); // devuelve un usuario con ese mail
+    const existeUserMail = await UsuarioModelo.findByEmail(email); // devuelve un usuario con ese mail
 
     if (existeUserMail.length > 0) {
       return res.status(409).json({
@@ -41,8 +42,13 @@ export const createUser = async (req, res) => {
       });
     }
 
+    // encriptar la contraseña
+      const salt = bcrypt.genSaltSync(10);
+      const passwordHash = bcrypt.hashSync(password, salt); 
+      console.log('passwod haseado', passwordHash);
+
     // Creamos el User.
-    const User = await UserModelo.create(name, email, password);
+    const User = await UsuarioModelo.create(name, email, passwordHash);
 
     return res.status(201).json({
       ok: true,
@@ -80,7 +86,7 @@ export const getUserById = async (req, res) => {
     const { id } = req.params;
 
     // Buscamos el User mediante el modelo.
-    const userExiste = await UserModelo.findById(id);
+    const userExiste = await UsuarioModelo.findById(id);
 
     // Comprobamos si existe el User.
     if (userExiste.length === 0) {
@@ -131,7 +137,7 @@ export const updateUserById = async (req, res) => {
     }
 
     // Llamamos al modelo pasando el ID y el objeto.
-    const userActualizado = await UserModelo.updateUserById(
+    const userActualizado = await UsuarioModelo.updateUserById(
       id,
       datosActualizar
     );
@@ -179,7 +185,7 @@ export const deleteUserById = async (req, res) => {
     const { id } = req.params;
 
     // Eliminamos el User mediante el modelo.
-    const userEliminado = await UserModelo.deleteUserById(id);
+    const userEliminado = await UsuarioModelo.deleteUserById(id);
 
     // Comprobamos si existe el User.
     if (userEliminado.length === 0) {

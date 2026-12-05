@@ -34,9 +34,9 @@ routerUsers.get(
   getUserById
 );
 
-// POST: crear un nuevo User.
+// POST: crear un nuevo User, registro
 routerUsers.post(
-  "/",
+  "/register",
   [
     // Comprueba que el name no esté vacío y no supere los 100 caracteres.
     body("name")

@@ -1,7 +1,7 @@
 import { pool } from "../config/pg-connect.js";
 import { usuariosQueries } from "../bbdd/consultas.js";
 
-export const UserModelo = {
+export const UsuarioModelo = {
   async findAll() {
     try {
       const query = usuariosQueries.getAllUsers;
