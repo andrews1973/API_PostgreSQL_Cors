@@ -12,6 +12,7 @@ import express from "express";
 import helmet from "helmet"; //  añadir cabeceras HTTP de seguridad npm i helmet
 import cors from "cors"; // CORS: permite peticiones desde el frontend
 import "dotenv/config";
+import cookieParser from "cookie-parser";
 
 // Dependencias para la documentación Swagger/OpenAPI
 import swaggerUi from "swagger-ui-express";
@@ -91,6 +92,7 @@ app.use(
 app.use(helmet()); // seguridad usamos helmet
 app.use(express.urlencoded());
 app.use(express.json());
+app.use(cookieParser());
 
 // ========================================
 // 4. CONECTAR LAS RUTAS

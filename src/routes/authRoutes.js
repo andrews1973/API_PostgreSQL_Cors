@@ -19,14 +19,14 @@ const routerUsers = express.Router();
 // GET: obtener todos los Users.
 routerUsers.get("/", getUsers);
 
-// GET: obtener un User por su ID.
+// GET: obtener un usuario por su ID.
 routerUsers.get(
   "/:id",
   [
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
-      .withMessage("El ID del User debe ser un número entero positivo"),
+      .withMessage("El ID del usuario debe ser un número entero positivo"),
 
     // Recoge los errores de las validaciones.
     validateInputs
@@ -34,7 +34,7 @@ routerUsers.get(
   getUserById
 );
 
-// POST: crear un nuevo User, registro
+// POST: crear un nuevo usuario, registro
 routerUsers.post(
   "/register",
   [
@@ -70,7 +70,7 @@ routerUsers.post(
   createUser
 );
 
-// PUT: reemplazar un User por su ID.
+// PUT: reemplazar un usuario por su ID.
 // Reemplazo completo: name y email son obligatorios.
 routerUsers.put(
   "/:id",
@@ -78,7 +78,7 @@ routerUsers.put(
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
-      .withMessage("El ID del User debe ser un número entero positivo"),
+      .withMessage("El ID del usuario debe ser un número entero positivo"),
 
     // Comprueba que el name no esté vacío y no supere los 100 caracteres.
     body("name")
@@ -105,7 +105,7 @@ routerUsers.put(
   updateUserById
 );
 
-// PATCH: actualizar parcialmente un User por su ID.
+// PATCH: actualizar parcialmente un usuario por su ID.
 // Solo se validan los campos enviados.
 routerUsers.patch(
   "/:id",
@@ -113,7 +113,7 @@ routerUsers.patch(
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
-      .withMessage("El ID del User debe ser un número entero positivo"),
+      .withMessage("El ID del usuario debe ser un número entero positivo"),
 
     // Si el name viene informado, no puede estar vacío ni superar 100 caracteres.
     body("name")
@@ -142,14 +142,14 @@ routerUsers.patch(
   updateUserById
 );
 
-// DELETE: eliminar un User por su ID.
+// DELETE: eliminar un usuario por su ID.
 routerUsers.delete(
   "/:id",
   [
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
-      .withMessage("El ID del User debe ser un número entero positivo"),
+      .withMessage("El ID del usuario debe ser un número entero positivo"),
 
     // Recoge los errores de las validaciones.
     validateInputs

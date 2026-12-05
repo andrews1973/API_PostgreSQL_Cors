@@ -1,5 +1,8 @@
-import { UsuarioModelo } from "../models/userModel.js";
 import bcrypt from "bcryptjs";
+import cookieParser from 'cookie-parser'
+import { UsuarioModelo } from "../models/userModel.js"; // yo importo el modelo, podriamo importar las funciones
+import { generateJWT } from "../../helpers/jwt.js";
+
 
 
 export const getUsers = async (req, res) => {
@@ -45,15 +48,41 @@ export const createUser = async (req, res) => {
     // encriptar la contraseña
       const salt = bcrypt.genSaltSync(10);
       const passwordHash = bcrypt.hashSync(password, salt); 
-      console.log('passwod haseado', passwordHash);
+      console.log(`El password haseado de ${name} es: ${passwordHash}`);
 
-    // Creamos el User.
-    const User = await UsuarioModelo.create(name, email, passwordHash);
+    // Creamos el usuario.
+    const usuario = await UsuarioModelo.create(name, email, passwordHash);
+    console.log('Has creado e insertado en la bd: ');
+    console.log(usuario);
+
+    // creamos el token
+
+    const token = await generateJWT(usuario) // es una funcion asincrocrano que gestionamos con new Promise
+    console.log(token);
+
+    // no va ser necesaria porque ya lo controlo en jwt.js
+    /*
+    if (!token){
+      return res.status(401).json({
+        ok: false,
+        msg: "No hay token en la petición"
+      })
+    }
+    */
+
+    const cookieOptions = {
+      httpOnly : true, // seguridad para que no nos metan codigo atraves de js
+      secure: process.env.NODE_ENV === 'production', // para que funcione en produccion sin ssl solo http, valor boleano true o false, si esto coincide con la varible de entorno es true si no false
+      sameSite : 'lax', // para que permita origenes de distintos sitios
+      maxAge: 2 * 60 * 60 * 1000 // 2 horas
+    }
+
+    res.cookie = ('token', token, cookieOptions) // necesita un nombre el dato a guardar en las cookies que es el token y el objeto de configuracion
 
     return res.status(201).json({
       ok: true,
-      msg: "Has creado un User",
-      User,
+      msg: "Has creado un usuario",
+      usuario,
     });
 
   } catch (error) {
@@ -85,22 +114,22 @@ export const getUserById = async (req, res) => {
     // Recogemos el ID de los parámetros de la URL.
     const { id } = req.params;
 
-    // Buscamos el User mediante el modelo.
+    // Buscamos el usuario mediante el modelo.
     const userExiste = await UsuarioModelo.findById(id);
 
-    // Comprobamos si existe el User.
+    // Comprobamos si existe el usuario.
     if (userExiste.length === 0) {
       return res.status(404).json({
         ok: false,
-        msg: "No se ha encontrado ningún User con ese ID.",
+        msg: "No se ha encontrado ningún usuario con ese ID.",
       });
     }
 
-    // Devolvemos el User encontrado.
+    // Devolvemos el usuario encontrado.
     return res.status(200).json({
       ok: true,
-      msg: "User encontrado correctamente.",
-      User: userExiste,
+      msg: "usuario encontrado correctamente.",
+      usuario: userExiste,
     });
 
   } catch (error) {
@@ -108,7 +137,7 @@ export const getUserById = async (req, res) => {
 
     return res.status(500).json({
       ok: false,
-      msg: "Error al buscar el User.",
+      msg: "Error al buscar el usuario.",
     });
   }
 };
@@ -142,18 +171,18 @@ export const updateUserById = async (req, res) => {
       datosActualizar
     );
 
-    // Comprobamos si existe el User.
+    // Comprobamos si existe el usuario.
     if (userActualizado.length === 0) {
       return res.status(404).json({
         ok: false,
-        msg: "No se ha encontrado el User.",
+        msg: "No se ha encontrado el usuario.",
       });
     }
 
-    // Devolvemos el User actualizado.
+    // Devolvemos el usuario actualizado.
     return res.status(200).json({
       ok: true,
-      msg: "User actualizado correctamente.",
+      msg: "usuario actualizado correctamente.",
       UserActualizado,
     });
 
@@ -170,7 +199,7 @@ export const updateUserById = async (req, res) => {
 
     return res.status(500).json({
       ok: false,
-      msg: "Error al actualizar el User.",
+      msg: "Error al actualizar el usuario.",
     });
   }
 };
@@ -184,21 +213,21 @@ export const deleteUserById = async (req, res) => {
     // Recogemos el ID de los parámetros de la URL.
     const { id } = req.params;
 
-    // Eliminamos el User mediante el modelo.
+    // Eliminamos el usuario mediante el modelo.
     const userEliminado = await UsuarioModelo.deleteUserById(id);
 
-    // Comprobamos si existe el User.
+    // Comprobamos si existe el usuario.
     if (userEliminado.length === 0) {
       return res.status(404).json({
         ok: false,
-        msg: "No se ha encontrado el User.",
+        msg: "No se ha encontrado el usuario.",
       });
     }
 
     // Devolvemos el resultado de la eliminación.
     return res.status(200).json({
       ok: true,
-      msg: "User eliminado correctamente.",
+      msg: "usuario eliminado correctamente.",
       userEliminado,
     });
 
