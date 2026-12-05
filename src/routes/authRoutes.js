@@ -1,11 +1,12 @@
 import express from "express";
 import { param, body } from "express-validator";
 import { validateInputs } from "../midelwares/validateInputs.js";
+import { validarJWT } from "../midelwares/validateJWT.js";
 
 // ========================================
 // 1. IMPORTAR LOS CONTROLADORES
 // ========================================
-import { createUser, deleteUserById, getUserById, getUsers, updateUserById } from "../controller/authController.js";
+import { createUser, deleteUserById, getUserById, getUserProfile, getUsers, updateUserById } from "../controller/authController.js";
 
 // ========================================
 // 2. CREAR EL ROUTER
@@ -18,6 +19,15 @@ const routerUsers = express.Router();
 
 // GET: obtener todos los Users.
 routerUsers.get("/", getUsers);
+
+// GET: obtener profile de usuario
+// ya estoy logueado, y el servidor tiene que comprobar que tengo el token
+// del cliente al servidor mandamos ese token por las cabeceras, authorization y bearer
+routerUsers.get(
+  "/profile",
+  [validarJWT],
+  getUserProfile
+);
 
 // GET: obtener un usuario por su ID.
 routerUsers.get(
@@ -156,6 +166,7 @@ routerUsers.delete(
   ],
   deleteUserById
 );
+
 
 // ========================================
 // 4. EXPORTAR EL ROUTER

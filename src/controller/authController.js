@@ -44,17 +44,17 @@ export const createUser = async (req, res) => {
     // encriptar la contraseña
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
-    console.log(`El password haseado de ${name} es: ${passwordHash}`);
+    //console.log(`El password haseado de ${name} es: ${passwordHash}`);
 
     // Creamos el usuario.
     const usuario = await UsuarioModelo.create(name, email, passwordHash);
-    console.log("Has creado e insertado en la bd: ");
-    console.log(usuario);
+    //console.log("Has creado e insertado en la bd: ");
+    //console.log(usuario);
 
     // creamos el token
 
     const token = await generateJWT(usuario); // es una funcion asincrocrano que gestionamos con new Promise
-    console.log(token);
+    //console.log(token);
 
     const cookieOptions = {
       // Impide que JavaScript del navegador pueda acceder directamente a la cookie mediante document.cookie.
@@ -83,7 +83,9 @@ export const createUser = async (req, res) => {
         id: usuario.id,
         name: usuario.name,
         email: usuario.email,
+        role: usuario.role,
       },
+      token // Temporalmente para las pruebas con Postman
     });
   } catch (error) {
     console.error(error);
@@ -182,7 +184,7 @@ export const updateUserById = async (req, res) => {
     return res.status(200).json({
       ok: true,
       msg: "usuario actualizado correctamente.",
-      UserActualizado,
+      userActualizado,
     });
   } catch (error) {
     console.log(error);
@@ -236,4 +238,27 @@ export const deleteUserById = async (req, res) => {
       msg: "Error del servidor.",
     });
   }
+};
+
+export const getUserProfile = async (req, res) => {
+    try {
+        // El middleware de autenticación debe haber
+        // identificado previamente al usuario.
+
+        const usuario = req.usuario;
+
+        return res.status(200).json({
+            ok: true,
+            msg: "Perfil de usuario",
+            usuario,
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            ok: false,
+            msg: "Error del servidor",
+        });
+    }
 };

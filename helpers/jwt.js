@@ -30,7 +30,7 @@ export const generateJWT = (usuario) => {
 
 }
 
-export const verifyJWT = (token)=>{
+export const compararWT = (token)=>{
     const payload = jwt.verify(token, process.env.SECRET_KEY)
 }
 
