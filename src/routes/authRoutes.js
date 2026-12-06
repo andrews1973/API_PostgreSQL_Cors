@@ -86,7 +86,7 @@ routerUsers.post(
 // del cliente al servidor mandamos ese token por las cabeceras, authorization y bearer
 routerUsers.get(
   "/profile",
-  [validarJWT, validateRole("user", "admin")], // el usuario tiene que tener el role admin para poder acceder
+  [validarJWT, validateRole("user", "admin")],
   getUserProfile
 );
 

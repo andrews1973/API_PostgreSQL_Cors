@@ -118,14 +118,18 @@ export const loginUser = async (req, res) => {
     const { email, password } = req.body;
 
     // comprobamos si no existe el usuario con ese email
-    const usuarioEncontrado = await UsuarioModelo.findByEmail(email);
+    const usuarioExiste = await UsuarioModelo.findByEmail(email);
 
-    if (usuarioEncontrado.length === 0) {
+    if (usuarioExiste.length === 0) {
       return res.status(404).json({
         ok: false,
         msg: "email (o contraseña es incorrecto)",
       });
     }
+
+    // Obtenemos el usuario encontrado.
+    const usuarioEncontrado = usuarioExiste[0];
+    
     // comprobamos si la contraseña es correcta
     // bcrypt.compare compara la contraseña haseada de la bd 
     // con la contraseña que nos llega en el body, devuelve true o false
