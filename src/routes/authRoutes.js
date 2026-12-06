@@ -2,11 +2,12 @@ import express from "express";
 import { param, body } from "express-validator";
 import { validateInputs } from "../midelwares/validateInputs.js";
 import { validarJWT } from "../midelwares/validateJWT.js";
+import { validateRole } from "../midelwares/validateRole.js";
 
 // ========================================
 // 1. IMPORTAR LOS CONTROLADORES
 // ========================================
-import { createUser, deleteUserById, getUserById, getUserProfile, getUsers, updateUserById } from "../controller/authController.js";
+import { createUser, deleteUserById, getUserById, getUserProfile, getUsers, loginUser, renewToken, updateUserById } from "../controller/authController.js";
 
 // ========================================
 // 2. CREAR EL ROUTER
@@ -19,30 +20,6 @@ const routerUsers = express.Router();
 
 // GET: obtener todos los Users.
 routerUsers.get("/", getUsers);
-
-// GET: obtener profile de usuario
-// ya estoy logueado, y el servidor tiene que comprobar que tengo el token
-// del cliente al servidor mandamos ese token por las cabeceras, authorization y bearer
-routerUsers.get(
-  "/profile",
-  [validarJWT],
-  getUserProfile
-);
-
-// GET: obtener un usuario por su ID.
-routerUsers.get(
-  "/:id",
-  [
-    // Comprueba que el ID de la URL sea un número entero positivo.
-    param("id")
-      .isInt({ min: 1 })
-      .withMessage("El ID del usuario debe ser un número entero positivo"),
-
-    // Recoge los errores de las validaciones.
-    validateInputs
-  ],
-  getUserById
-);
 
 // POST: crear un nuevo usuario, registro
 routerUsers.post(
@@ -78,6 +55,60 @@ routerUsers.post(
     validateInputs
   ],
   createUser
+);
+
+// POST: login de usuario
+routerUsers.post(
+  "/login",
+  [
+    // Comprueba que el email sea válido.
+    body("email")
+      .trim()
+      .notEmpty()
+      .withMessage("El campo email es obligatorio")
+      .isEmail()
+      .withMessage("El email no es válido")
+      .normalizeEmail(),
+
+    // Comprueba que el password sea obligatorio.
+    body("password")
+      .notEmpty()
+      .withMessage("El campo password es obligatorio"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  loginUser
+);
+
+// GET: obtener profile de usuario
+// ya estoy logueado, y el servidor tiene que comprobar que tengo el token
+// del cliente al servidor mandamos ese token por las cabeceras, authorization y bearer
+routerUsers.get(
+  "/profile",
+  [validarJWT, validateRole("user", "admin")], // el usuario tiene que tener el role admin para poder acceder
+  getUserProfile
+);
+
+routerUsers.get(
+  "/renew",
+  [validarJWT],
+  renewToken
+);
+
+// GET: obtener un usuario por su ID.
+routerUsers.get(
+  "/:id",
+  [
+    // Comprueba que el ID de la URL sea un número entero positivo.
+    param("id")
+      .isInt({ min: 1 })
+      .withMessage("El ID del usuario debe ser un número entero positivo"),
+
+    // Recoge los errores de las validaciones.
+    validateInputs
+  ],
+  getUserById
 );
 
 // PUT: reemplazar un usuario por su ID.

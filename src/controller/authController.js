@@ -41,7 +41,7 @@ export const createUser = async (req, res) => {
       });
     }
 
-    // encriptar la contraseña
+    // encriptar la contraseña, es como la guardaremos en la bd
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
     //console.log(`El password haseado de ${name} es: ${passwordHash}`);
@@ -53,7 +53,8 @@ export const createUser = async (req, res) => {
 
     // creamos el token
 
-    const token = await generateJWT(usuario); // es una funcion asincrocrano que gestionamos con new Promise
+    // como hemos creado la funcion asincrona que gestionamos con new Promise, await
+    const token = await generateJWT(usuario); 
     //console.log(token);
 
     const cookieOptions = {
@@ -108,6 +109,78 @@ export const createUser = async (req, res) => {
 };
 
 // ========================================
+// CONTROLADOR PARA OBTENER LOGIN DE UN USUARIO
+// ======================================== 
+
+export const loginUser = async (req, res) => {
+  try {
+    // Recogemos los datos enviados en el body.
+    const { email, password } = req.body;
+
+    // comprobamos si no existe el usuario con ese email
+    const usuarioEncontrado = await UsuarioModelo.findByEmail(email);
+
+    if (usuarioEncontrado.length === 0) {
+      return res.status(404).json({
+        ok: false,
+        msg: "email (o contraseña es incorrecto)",
+      });
+    }
+    // comprobamos si la contraseña es correcta
+    // bcrypt.compare compara la contraseña haseada de la bd 
+    // con la contraseña que nos llega en el body, devuelve true o false
+    const passwordCorrecto = await bcrypt.compare(
+      password,
+      usuarioEncontrado.password
+    );
+
+    if (!passwordCorrecto) {
+      return res.status(401).json({
+        ok: false,
+        msg: "La contraseña (o el email no es correcto)",
+      });
+    }
+
+    // generar igual que en el registro el token y envarlo 
+    // tambien mediante una cookie httpOnly, secure, sameSite y maxAge
+    const token = await generateJWT(usuarioEncontrado);
+
+    // Opciones para la cookie
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production", // Solo en producción
+      sameSite: "strict",
+      maxAge: 2 * 60 * 60 * 1000, // 2 horas
+    };
+
+    // Enviamos el JWT al navegador mediante una cookie
+    res.cookie("token", token, cookieOptions);
+
+    // crear un objeto user para devolverlo sin la contraseña
+    const usuarioLogueado = {
+      uid: usuarioEncontrado.id,
+      name: usuarioEncontrado.name,
+      email: usuarioEncontrado.email,
+      role: usuarioEncontrado.role,
+    };
+
+    // Devolvemos el usuario encontrado.
+    return res.status(200).json({
+      ok: true,
+      msg: "usuario logueado correctamente.",
+      usuario: usuarioLogueado,
+    });
+  } catch (error) {
+    console.log(error);
+
+    return res.status(500).json({
+      ok: false,
+      msg: "Error del servidor",
+    });
+  }
+};
+
+// ========================================
 // CONTROLADOR PARA OBTENER UN USUARIO
 // ========================================
 
@@ -138,7 +211,7 @@ export const getUserById = async (req, res) => {
 
     return res.status(500).json({
       ok: false,
-      msg: "Error al buscar el usuario.",
+      msg: "Error del servidor",
     });
   }
 };
@@ -242,14 +315,21 @@ export const deleteUserById = async (req, res) => {
 
 export const getUserProfile = async (req, res) => {
     try {
-        // El middleware de autenticación debe haber
-        // identificado previamente al usuario.
+        /*
+          generateJWT() crea el token y guarda dentro del payload los datos que queremos incluir, por ejemplo id, name y role.
+          jwt.verify() dentro de validateJWT, verifica la firma y la caducidad del token. Si es válido, devuelve los datos del payload.
+          creamos una propiedad llamada usuario dentro del objeto req y guardamos ahí los datos recuperados del token en el payload
+          req.usuario = { id: payload.id, name: payload.name, role: payload.role} guarda esos datos del payload en la petición(req).
+          next() permite que Express continúe con el siguiente middleware o controlador de esa ruta.
+          getUserProfile(req, res) dentro del controller recibe el mismo objeto req y puede acceder a los datos que guardamos en req.usuario
+        */
 
         const usuario = req.usuario;
+        console.log(usuario, 'req.usuaro desde authcontroller');
 
         return res.status(200).json({
             ok: true,
-            msg: "Perfil de usuario",
+            msg: `Perfil del usuario ${usuario.name}`,
             usuario,
         });
 
@@ -262,3 +342,39 @@ export const getUserProfile = async (req, res) => {
         });
     }
 };
+
+export const renewToken = async (req, res) => {
+
+  // Recogemos los datos del usuario desde req.usuario, que fueron guardados por el middleware validarJWT.
+  const usuario = req.usuario;
+  console.log(usuario, 'req.usuario desde renewToken');
+
+  if (!req.usuario) {
+    console.log("req.usuario no existe en renewToken");
+    return res.status(500).json({
+      ok: false,
+      msg: "Error al leer req.usuario",
+    });
+  }
+
+  // Generamos un nuevo token.
+  const token = await generateJWT(usuario);
+
+  // Opciones para la cookie
+  const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production", // Solo en producción
+    sameSite: "strict",
+    maxAge: 2 * 60 * 60 * 1000, // 2 horas
+  };
+  
+  // Enviamos el nuevo JWT al navegador mediante una cookie
+  res.cookie("token", token, cookieOptions);
+
+  return res.status(200).json({
+    ok: true,
+    msg: "Token renovado correctamente",
+    usuario, 
+  }, 
+  token, // Temporalmente para las pruebas con Postman
+)}
