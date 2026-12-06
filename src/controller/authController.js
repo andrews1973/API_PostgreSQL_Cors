@@ -117,8 +117,10 @@ export const loginUser = async (req, res) => {
     // Recogemos los datos enviados en el body.
     const { email, password } = req.body;
 
-    // comprobamos si no existe el usuario con ese email
-    const usuarioExiste = await UsuarioModelo.findByEmail(email);
+    // comprobamos si no existe el usuario con ese email 
+    // ademas usamos la funcion findByEmailForLogin que devuelve el usuario con ese email, 
+    // si no existe devuelve un array vacio
+    const usuarioExiste = await UsuarioModelo.findByEmailForLogin(email);
 
     if (usuarioExiste.length === 0) {
       return res.status(404).json({
@@ -127,9 +129,9 @@ export const loginUser = async (req, res) => {
       });
     }
 
-    // Obtenemos el usuario encontrado.
+    // Obtenemos el usuario encontrado como es un array.
     const usuarioEncontrado = usuarioExiste[0];
-    
+
     // comprobamos si la contraseña es correcta
     // bcrypt.compare compara la contraseña haseada de la bd 
     // con la contraseña que nos llega en el body, devuelve true o false

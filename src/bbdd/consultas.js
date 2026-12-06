@@ -114,10 +114,19 @@ export const usuariosQueries = {
     `,
 
   // Buscar un user por email (para comprobar duplicados).
+  // Buscar un usuario por email.
+  // Comprobar si un email ya está registrado.
   getUserByEmail: `
-        SELECT id FROM users
-        WHERE email = $1
-    `,
+    SELECT id FROM users
+    WHERE email = $1
+  `,
+
+  // Buscar un usuario para iniciar sesión.
+  getUserByEmailForLogin: `
+    SELECT id, name, email, password, role
+    FROM users
+    WHERE email = $1
+  `,
 
   // Buscar un user por ID sin exponer el password.
   getUserById: `

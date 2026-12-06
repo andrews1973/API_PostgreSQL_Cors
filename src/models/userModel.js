@@ -41,6 +41,23 @@ export const UsuarioModelo = {
       throw error;
     }
   },
+  async findByEmailForLogin(email) {
+    try {
+      // Guardamos la consulta SQL.
+      const query = usuariosQueries.getUserByEmailForLogin;
+
+      // Preparamos los valores.
+      const values = [email];
+
+      // Ejecutamos la consulta.
+      const result = await pool.query(query, values);
+
+      // Devolvemos los usuarios encontrados.
+      return result.rows;
+    } catch (error) {
+      throw error;
+    }
+  },
   async findById(id) {
     try {
       // Guardamos la consulta SQL de búsqueda.
