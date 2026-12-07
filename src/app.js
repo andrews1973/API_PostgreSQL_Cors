@@ -95,6 +95,19 @@ app.use(express.json());
 app.use(cookieParser());
 
 // ========================================
+// 3.2. HEALTH CHECK
+// ========================================
+// Endpoint público y ligero para que Render (o cualquier monitor) compruebe
+// que el proceso está levantado. No consulta la base de datos a propósito:
+// así el health check no falla por un problema puntual de Supabase.
+app.get("/health", (req, res) => {
+    return res.status(200).json({
+        ok: true,
+        msg: "API operativa",
+    });
+});
+
+// ========================================
 // 4. CONECTAR LAS RUTAS
 // ========================================
 app.use("/api/v1/productos", productosRoutes);
@@ -102,39 +115,22 @@ app.use("/api/v1/servicios", serviciosRoutes);
 app.use("/api/v1/users", authRoutes);
 
 // ========================================
+// 4.1. RUTAS NO ENCONTRADAS (404)
+// ========================================
+// Express responde con HTML cuando ninguna ruta coincide. Este middleware va
+// SIEMPRE al final: si la petición llega hasta aquí es que ninguna ruta
+// anterior la ha gestionado. Devolvemos JSON con la misma estructura que el
+// resto de la API para que el frontend pueda tratarlo igual.
+app.use((req, res) => {
+    return res.status(404).json({
+        ok: false,
+        msg: `Ruta no encontrada: ${req.method} ${req.originalUrl}`,
+    });
+});
+
+// ========================================
 // 5. INICIAR EL SERVIDOR
 // ========================================
 app.listen(port, () => {
     console.log(`Servidor escuchando en http://localhost:${port}`);
 });
-
-/*
-//Crear producto desde el front...
-//Supongamos que ya has iniciado sesión y el backend ha guardado la cookie JWT en el navegador
-const crearProducto = async () => {
-    try {
-        const respuesta = await fetch(
-            "https://api-postgresql-cors.onrender.com/api/v1/productos",
-            {
-                method: "POST",
-                credentials: "include",  // Permite enviar la cookie de autenticación.
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    nombre: "Teclado",
-                    descripcion: "Teclado mecánico"
-                })
-            }
-        );
-        const datos = await respuesta.json();
-        if (!respuesta.ok) {
-            throw new Error(datos.message || "Error al crear el producto");
-        }
-        console.log("Producto creado:", datos);
-    } catch (error) {
-        console.error(error.message);
-    }
-};
-crearProducto();
-*/

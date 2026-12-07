@@ -4,18 +4,34 @@ info:
   title: API de Productos y Servicios
   # Versión del contrato de la API (SemVer 2.0.0).
   # No confundir con `openapi` (línea 1), que indica la versión de la especificación OpenAPI.
-  version: 0.1.0
+  version: 0.2.0
   description: |
     API REST desarrollada con Node.js, Express y PostgreSQL para la gestión
-    de productos y servicios.
+    de productos, servicios y usuarios.
 
     Todos los endpoints se sirven bajo el prefijo `/api/v1` y responden en
     formato JSON. Las respuestas de éxito incluyen la propiedad `ok` a `true`
     y un mensaje descriptivo en `msg`; las respuestas de error devuelven
     `ok` a `false` y el motivo en `msg`.
 
-    La API permite peticiones CORS desde el origen configurado en la variable
-    de entorno `CORS_ORIGIN` (por defecto `http://localhost:5173`).
+    ## Autenticación
+
+    - Los endpoints protegidos aceptan el JWT de dos formas:
+      - Cabecera `Authorization: Bearer <token>`.
+      - Cookie httpOnly `token`, que se crea al hacer login o registro.
+    - Roles disponibles: `user` y `admin`.
+    - `POST /users/register` y `POST /users/login` son públicos.
+    - `GET` de productos/servicios, `GET /users/profile` y `GET /users/renew`
+      requieren estar autenticado (cualquier rol).
+    - Las escrituras de productos, servicios y usuarios requieren rol `admin`.
+
+    ## Imágenes
+
+    - `POST`, `PUT` y `PATCH` de productos y servicios aceptan
+      `multipart/form-data`.
+    - El archivo va en el campo `imagen`: JPG, PNG o WEBP, máximo 5 MB.
+    - En PostgreSQL solo se guarda la URL (`imagen_url`); el archivo se
+      almacena en Cloudinary.
   license:
     name: ISC
 
@@ -24,19 +40,466 @@ servers:
     description: Mismo dominio desde el que se carga la documentación (local o Render)
 
 tags:
+  - name: Autenticación
+    description: Registro, login, perfil y renovación del token.
+  - name: Usuarios
+    description: Operaciones sobre la tabla `users`. Solo administradores (salvo registro y login).
   - name: Productos
     description: Operaciones sobre la tabla `productos`.
   - name: Servicios
     description: Operaciones sobre la tabla `servicios`.
+  - name: Sistema
+    description: Comprobación del estado de la API.
 
 paths:
+  /health:
+    get:
+      tags:
+        - Sistema
+      summary: Comprobar el estado de la API
+      description: |
+        Endpoint público para saber si el proceso está levantado. No consulta
+        la base de datos, por lo que sirve como health check de Render.
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: API operativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthRespuesta'
+              example:
+                ok: true
+                msg: API operativa
+
+  # ==========================================================================
+  # AUTENTICACIÓN
+  # ==========================================================================
+  /api/v1/users/register:
+    post:
+      tags:
+        - Autenticación
+      summary: Registrar un usuario
+      description: |
+        Crea un usuario con rol `user`. El rol no se acepta desde el cliente.
+        También establece la cookie httpOnly `token`.
+
+        En desarrollo (fuera de producción) la respuesta incluye además el
+        campo `token` para facilitar las pruebas en Postman.
+      operationId: registerUsuario
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioRegistro'
+            example:
+              name: Andres Dieguez
+              email: andres@ejemplo.com
+              password: contraseñaSegura123
+      responses:
+        '201':
+          description: Usuario creado correctamente.
+          headers:
+            Set-Cookie:
+              description: Cookie httpOnly `token` con el JWT.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistroRespuesta'
+              example:
+                ok: true
+                msg: Has creado un usuario
+                usuario:
+                  id: 30
+                  name: Andres Dieguez
+                  email: andres@ejemplo.com
+                  role: user
+                token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        '400':
+          $ref: '#/components/responses/ValidacionIncorrecta'
+        '409':
+          description: Ya existe un usuario con ese email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: Ya existe un usuario con ese email
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /api/v1/users/login:
+    post:
+      tags:
+        - Autenticación
+      summary: Iniciar sesión
+      description: |
+        Comprueba el email y la contraseña, y establece la cookie httpOnly
+        `token`. En desarrollo también devuelve el token en el body.
+      operationId: loginUsuario
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioLogin'
+            example:
+              email: andres@ejemplo.com
+              password: contraseñaSegura123
+      responses:
+        '200':
+          description: Usuario autenticado correctamente.
+          headers:
+            Set-Cookie:
+              description: Cookie httpOnly `token` con el JWT.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginRespuesta'
+              example:
+                ok: true
+                msg: usuario logueado correctamente.
+                usuario:
+                  uid: 30
+                  name: Andres Dieguez
+                  email: andres@ejemplo.com
+                  role: admin
+                token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        '400':
+          $ref: '#/components/responses/ValidacionIncorrecta'
+        '401':
+          description: Contraseña incorrecta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: La contraseña (o el email no es correcto)
+        '404':
+          description: No existe un usuario con ese email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: email (o contraseña es incorrecto)
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /api/v1/users/profile:
+    get:
+      tags:
+        - Autenticación
+      summary: Obtener el perfil del usuario autenticado
+      description: Devuelve los datos que viajan en el JWT (`id`, `name`, `role`).
+      operationId: getUsuarioProfile
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Perfil del usuario autenticado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfilRespuesta'
+              example:
+                ok: true
+                msg: Perfil del usuario Andres Dieguez
+                usuario:
+                  id: 30
+                  name: Andres Dieguez
+                  role: admin
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+
+  /api/v1/users/renew:
+    get:
+      tags:
+        - Autenticación
+      summary: Renovar el token
+      description: |
+        Genera un JWT nuevo a partir de los datos del usuario autenticado y
+        actualiza la cookie `token`. El token actual debe ser válido y no estar
+        caducado.
+      operationId: renewUsuarioToken
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Token renovado correctamente.
+          headers:
+            Set-Cookie:
+              description: Cookie httpOnly `token` con el JWT renovado.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRenovadoRespuesta'
+              example:
+                ok: true
+                msg: Token renovado correctamente
+                usuario:
+                  id: 30
+                  name: Andres Dieguez
+                  role: admin
+                token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+
+  # ==========================================================================
+  # USUARIOS (ADMIN)
+  # ==========================================================================
+  /api/v1/users:
+    get:
+      tags:
+        - Usuarios
+      summary: Obtener todos los usuarios
+      description: Lista todos los usuarios sin exponer la contraseña. Solo admin.
+      operationId: getUsuarios
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
+      responses:
+        '200':
+          description: Usuarios encontrados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuariosRespuesta'
+              example:
+                ok: true
+                msg: Users encontrados
+                Users:
+                  - id: 30
+                    name: Andres Dieguez
+                    email: andres@ejemplo.com
+                    role: admin
+                    created_at: '2026-01-15T10:00:00.000Z'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  /api/v1/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdUsuario'
+    get:
+      tags:
+        - Usuarios
+      summary: Obtener un usuario por ID
+      description: Devuelve el usuario dentro de un array. Solo admin.
+      operationId: getUsuarioPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
+      responses:
+        '200':
+          description: Usuario encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioRespuesta'
+              example:
+                ok: true
+                msg: usuario encontrado correctamente.
+                usuario:
+                  - id: 30
+                    name: Andres Dieguez
+                    email: andres@ejemplo.com
+                    role: admin
+                    created_at: '2026-01-15T10:00:00.000Z'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    put:
+      tags:
+        - Usuarios
+      summary: Reemplazar un usuario
+      description: |
+        Reemplazo completo: `name` y `email` son obligatorios. Solo admin.
+        No permite cambiar el rol ni la contraseña.
+      operationId: updateUsuarioPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioReemplazo'
+            example:
+              name: Andres Dieguez
+              email: andres@ejemplo.com
+      responses:
+        '200':
+          description: Usuario actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioActualizadoRespuesta'
+              example:
+                ok: true
+                msg: usuario actualizado correctamente.
+                userActualizado:
+                  - id: 30
+                    name: Andres Dieguez
+                    email: andres@ejemplo.com
+                    role: admin
+                    created_at: '2026-01-15T10:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidacionIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: El email ya está registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: El email ya está registrado
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    patch:
+      tags:
+        - Usuarios
+      summary: Actualizar parcialmente un usuario
+      description: |
+        Actualiza solo los campos enviados (`name` y/o `email`). Al menos uno
+        es obligatorio. Solo admin. No permite cambiar el rol ni la contraseña.
+      operationId: actualizarParcialUsuarioPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioActualizar'
+            example:
+              name: Andres Dieguez
+      responses:
+        '200':
+          description: Usuario actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioActualizadoRespuesta'
+              example:
+                ok: true
+                msg: usuario actualizado correctamente.
+                userActualizado:
+                  - id: 30
+                    name: Andres Dieguez
+                    email: andres@ejemplo.com
+                    role: admin
+                    created_at: '2026-01-15T10:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/ValidacionIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: El email ya está registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRespuesta'
+              example:
+                ok: false
+                msg: El email ya está registrado
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+    delete:
+      tags:
+        - Usuarios
+      summary: Eliminar un usuario
+      description: Elimina el usuario y devuelve el registro borrado. Solo admin.
+      operationId: deleteUsuarioPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
+      responses:
+        '200':
+          description: Usuario eliminado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioEliminadoRespuesta'
+              example:
+                ok: true
+                msg: usuario eliminado correctamente.
+                userEliminado:
+                  - id: 30
+                    name: Andres Dieguez
+                    email: andres@ejemplo.com
+                    role: admin
+                    created_at: '2026-01-15T10:00:00.000Z'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorServidor'
+
+  # ==========================================================================
+  # PRODUCTOS
+  # ==========================================================================
   /api/v1/productos:
     get:
       tags:
         - Productos
       summary: Obtener todos los productos
-      description: Devuelve la lista completa de productos registrados.
+      description: Devuelve la lista completa de productos registrados. Requiere autenticación.
       operationId: getProductos
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
       responses:
         '200':
           description: Productos encontrados correctamente.
@@ -51,6 +514,10 @@ paths:
                   - id: 1
                     nombre: Producto 1
                     descripcion: Esto es el producto 1
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/productos/abc.png
+                    imagen_public_id: pruebasapinode/productos/abc
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '500':
           $ref: '#/components/responses/ErrorServidor'
     post:
@@ -58,26 +525,21 @@ paths:
         - Productos
       summary: Crear un producto
       description: |
-        Crea un nuevo producto. El campo `nombre` es obligatorio y no puede
-        repetirse; si no se envía `descripcion`, la base de datos guarda el
-        valor `Sin descripción`.
+        Crea un nuevo producto. `nombre` es obligatorio y no puede repetirse.
+        Si no se envía `descripcion`, la base de datos guarda
+        `Sin descripción`. La imagen es opcional. Solo admin.
       operationId: createProducto
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ProductoNuevo'
-            examples:
-              completo:
-                summary: Producto con descripción
-                value:
-                  nombre: Producto 1
-                  descripcion: Esto es el producto 1
-              sinDescripcion:
-                summary: Producto sin descripción
-                value:
-                  nombre: Producto 1
+              $ref: '#/components/schemas/ProductoNuevoForm'
       responses:
         '201':
           description: Producto creado correctamente.
@@ -92,15 +554,37 @@ paths:
                   id: 1
                   nombre: Producto 1
                   descripcion: Esto es el producto 1
+                  imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/productos/abc.png
+                  imagen_public_id: pruebasapinode/productos/abc
         '400':
-          description: Falta el nombre del producto.
+          description: |
+            Falta el nombre o el archivo no es válido (formato no permitido o
+            supera los 5 MB).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: El nombre del producto es obligatorio
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorValidacion'
+                  - $ref: '#/components/schemas/ErrorRespuesta'
+              examples:
+                validacion:
+                  value:
+                    ok: false
+                    error:
+                      nombre:
+                        type: field
+                        value: ''
+                        msg: El campo nombre es obligatorio
+                        path: nombre
+                        location: body
+                archivo:
+                  value:
+                    ok: false
+                    msg: Formato no permitido. Usa imágenes JPG, PNG o WEBP.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
         '409':
           description: Ya existe un producto con ese nombre.
           content:
@@ -124,7 +608,11 @@ paths:
         Busca un producto por su identificador. La respuesta incluye la
         propiedad `producto` como array: contiene un elemento si existe y un
         array vacío si no se encuentra (en ese caso se devuelve 404).
+        Requiere autenticación.
       operationId: getProductoPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
       responses:
         '200':
           description: Producto encontrado correctamente.
@@ -139,15 +627,12 @@ paths:
                   - id: 1
                     nombre: Producto 1
                     descripcion: Esto es el producto 1
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/productos/abc.png
+                    imagen_public_id: pruebasapinode/productos/abc
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '404':
-          description: No existe ningún producto con ese ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: No se ha encontrado ningún producto con ese ID.
+          $ref: '#/components/responses/NoEncontrado'
         '500':
           description: Error interno al buscar el producto.
           content:
@@ -163,21 +648,20 @@ paths:
       summary: Reemplazar un producto
       description: |
         Reemplaza completamente un producto. Es obligatorio enviar `nombre` y
-        `descripcion`; los campos no enviados no se conservan. La respuesta
-        devuelve el producto actualizado dentro de un array.
+        `descripcion`. La imagen es opcional: si se envía una nueva, se borra
+        la anterior de Cloudinary. Solo admin.
       operationId: updateProductoPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ProductoReemplazo'
-            examples:
-              completo:
-                summary: Reemplazo completo
-                value:
-                  nombre: Producto actualizado
-                  descripcion: Nueva descripción
+              $ref: '#/components/schemas/ProductoReemplazoForm'
       responses:
         '200':
           description: Producto actualizado correctamente.
@@ -192,30 +676,16 @@ paths:
                   - id: 1
                     nombre: Producto actualizado
                     descripcion: Nueva descripción
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/productos/def.png
+                    imagen_public_id: pruebasapinode/productos/def
         '400':
-          description: Faltan campos obligatorios o no son válidos.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-              example:
-                ok: false
-                error:
-                  descripcion:
-                    type: field
-                    value: ""
-                    msg: La descripción es obligatoria
-                    path: descripcion
-                    location: body
+          $ref: '#/components/responses/ValidacionIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
         '404':
-          description: No existe ningún producto con ese ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: No se ha encontrado el producto.
+          $ref: '#/components/responses/NoEncontrado'
         '500':
           description: Error interno al actualizar el producto.
           content:
@@ -231,24 +701,20 @@ paths:
       summary: Actualizar parcialmente un producto
       description: |
         Actualiza parcialmente un producto. Se debe enviar al menos uno de los
-        campos `nombre` o `descripcion`; los campos omitidos conservan su valor
-        actual. La respuesta devuelve el producto actualizado dentro de un array.
+        campos `nombre` o `descripcion`, o una imagen nueva. Los campos omitidos
+        conservan su valor. Solo admin.
       operationId: actualizarParcialProductoPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ProductoActualizar'
-            examples:
-              soloNombre:
-                summary: Actualizar solo el nombre
-                value:
-                  nombre: Producto actualizado
-              soloDescripcion:
-                summary: Actualizar solo la descripción
-                value:
-                  descripcion: Nueva descripción
+              $ref: '#/components/schemas/ProductoActualizarForm'
       responses:
         '200':
           description: Producto actualizado correctamente.
@@ -263,24 +729,37 @@ paths:
                   - id: 1
                     nombre: Producto actualizado
                     descripcion: Nueva descripción
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/productos/def.png
+                    imagen_public_id: pruebasapinode/productos/def
         '400':
-          description: No se ha enviado ningún campo para actualizar.
+          description: No se ha enviado ningún campo ni imagen, o los datos no son válidos.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: Debes enviar algún dato para actualizar.
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorValidacion'
+                  - $ref: '#/components/schemas/ErrorRespuesta'
+              examples:
+                sinDatos:
+                  value:
+                    ok: false
+                    msg: Debes enviar algún dato o una imagen para actualizar.
+                validacion:
+                  value:
+                    ok: false
+                    error:
+                      nombre:
+                        type: field
+                        value: ''
+                        msg: El nombre no puede estar vacío
+                        path: nombre
+                        location: body
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
         '404':
-          description: No existe ningún producto con ese ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: No se ha encontrado el producto.
+          $ref: '#/components/responses/NoEncontrado'
         '500':
           description: Error interno al actualizar el producto.
           content:
@@ -295,9 +774,14 @@ paths:
         - Productos
       summary: Eliminar un producto
       description: |
-        Elimina un producto por su identificador. La respuesta incluye el
-        producto eliminado dentro de la propiedad `productoEliminado` (array).
+        Elimina un producto y su imagen de Cloudinary. La respuesta incluye el
+        producto eliminado en `productoEliminado` (array). Solo admin.
       operationId: deleteProductoPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
       responses:
         '200':
           description: Producto eliminado correctamente.
@@ -312,15 +796,14 @@ paths:
                   - id: 1
                     nombre: Producto 1
                     descripcion: Esto es el producto 1
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/productos/abc.png
+                    imagen_public_id: pruebasapinode/productos/abc
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
         '404':
-          description: No existe ningún producto con ese ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: No se ha encontrado el producto.
+          $ref: '#/components/responses/NoEncontrado'
         '500':
           description: Error interno al eliminar el producto.
           content:
@@ -331,13 +814,19 @@ paths:
                 ok: false
                 msg: Error del servidor.
 
+  # ==========================================================================
+  # SERVICIOS
+  # ==========================================================================
   /api/v1/servicios:
     get:
       tags:
         - Servicios
       summary: Obtener todos los servicios
-      description: Devuelve la lista completa de servicios registrados.
+      description: Devuelve la lista completa de servicios registrados. Requiere autenticación.
       operationId: getServicios
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
       responses:
         '200':
           description: Servicios encontrados correctamente.
@@ -352,6 +841,10 @@ paths:
                   - id: 1
                     nombre: Servicio 1
                     descripcion: Esto es el servicio 1
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/servicios/abc.png
+                    imagen_public_id: pruebasapinode/servicios/abc
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '500':
           $ref: '#/components/responses/ErrorServidor'
     post:
@@ -359,26 +852,21 @@ paths:
         - Servicios
       summary: Crear un servicio
       description: |
-        Crea un nuevo servicio. El campo `nombre` es obligatorio y no puede
-        repetirse; si no se envía `descripcion`, la base de datos guarda el
-        valor `Sin descripción`.
+        Crea un nuevo servicio. `nombre` es obligatorio y no puede repetirse.
+        Si no se envía `descripcion`, la base de datos guarda
+        `Sin descripción`. La imagen es opcional. Solo admin.
       operationId: createServicio
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ServicioNuevo'
-            examples:
-              completo:
-                summary: Servicio con descripción
-                value:
-                  nombre: Servicio 1
-                  descripcion: Esto es el servicio 1
-              sinDescripcion:
-                summary: Servicio sin descripción
-                value:
-                  nombre: Servicio 1
+              $ref: '#/components/schemas/ServicioNuevoForm'
       responses:
         '201':
           description: Servicio creado correctamente.
@@ -393,15 +881,37 @@ paths:
                   id: 1
                   nombre: Servicio 1
                   descripcion: Esto es el servicio 1
+                  imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/servicios/abc.png
+                  imagen_public_id: pruebasapinode/servicios/abc
         '400':
-          description: Falta el nombre del servicio.
+          description: |
+            Falta el nombre o el archivo no es válido (formato no permitido o
+            supera los 5 MB).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: El nombre del servicio es obligatorio
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorValidacion'
+                  - $ref: '#/components/schemas/ErrorRespuesta'
+              examples:
+                validacion:
+                  value:
+                    ok: false
+                    error:
+                      nombre:
+                        type: field
+                        value: ''
+                        msg: El campo nombre es obligatorio
+                        path: nombre
+                        location: body
+                archivo:
+                  value:
+                    ok: false
+                    msg: Formato no permitido. Usa imágenes JPG, PNG o WEBP.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
         '409':
           description: Ya existe un servicio con ese nombre.
           content:
@@ -425,7 +935,11 @@ paths:
         Busca un servicio por su identificador. La respuesta incluye la
         propiedad `servicio` como array: contiene un elemento si existe y un
         array vacío si no se encuentra (en ese caso se devuelve 404).
+        Requiere autenticación.
       operationId: getServicioPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
       responses:
         '200':
           description: Servicio encontrado correctamente.
@@ -440,15 +954,12 @@ paths:
                   - id: 1
                     nombre: Servicio 1
                     descripcion: Esto es el servicio 1
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/servicios/abc.png
+                    imagen_public_id: pruebasapinode/servicios/abc
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
         '404':
-          description: No existe ningún servicio con ese ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: No se ha encontrado ningún servicio con ese ID.
+          $ref: '#/components/responses/NoEncontrado'
         '500':
           description: Error interno al buscar el servicio.
           content:
@@ -464,21 +975,20 @@ paths:
       summary: Reemplazar un servicio
       description: |
         Reemplaza completamente un servicio. Es obligatorio enviar `nombre` y
-        `descripcion`; los campos no enviados no se conservan. La respuesta
-        devuelve el servicio actualizado dentro de un array.
+        `descripcion`. La imagen es opcional: si se envía una nueva, se borra
+        la anterior de Cloudinary. Solo admin.
       operationId: updateServicioPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ServicioReemplazo'
-            examples:
-              completo:
-                summary: Reemplazo completo
-                value:
-                  nombre: Servicio actualizado
-                  descripcion: Nueva descripción
+              $ref: '#/components/schemas/ServicioReemplazoForm'
       responses:
         '200':
           description: Servicio actualizado correctamente.
@@ -493,30 +1003,16 @@ paths:
                   - id: 1
                     nombre: Servicio actualizado
                     descripcion: Nueva descripción
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/servicios/def.png
+                    imagen_public_id: pruebasapinode/servicios/def
         '400':
-          description: Faltan campos obligatorios o no son válidos.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-              example:
-                ok: false
-                error:
-                  descripcion:
-                    type: field
-                    value: ""
-                    msg: La descripción es obligatoria
-                    path: descripcion
-                    location: body
+          $ref: '#/components/responses/ValidacionIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
         '404':
-          description: No existe ningún servicio con ese ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: No se ha encontrado el servicio.
+          $ref: '#/components/responses/NoEncontrado'
         '500':
           description: Error interno al actualizar el servicio.
           content:
@@ -532,24 +1028,20 @@ paths:
       summary: Actualizar parcialmente un servicio
       description: |
         Actualiza parcialmente un servicio. Se debe enviar al menos uno de los
-        campos `nombre` o `descripcion`; los campos omitidos conservan su valor
-        actual. La respuesta devuelve el servicio actualizado dentro de un array.
+        campos `nombre` o `descripcion`, o una imagen nueva. Los campos omitidos
+        conservan su valor. Solo admin.
       operationId: actualizarParcialServicioPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ServicioActualizar'
-            examples:
-              soloNombre:
-                summary: Actualizar solo el nombre
-                value:
-                  nombre: Servicio actualizado
-              soloDescripcion:
-                summary: Actualizar solo la descripción
-                value:
-                  descripcion: Nueva descripción
+              $ref: '#/components/schemas/ServicioActualizarForm'
       responses:
         '200':
           description: Servicio actualizado correctamente.
@@ -564,24 +1056,37 @@ paths:
                   - id: 1
                     nombre: Servicio actualizado
                     descripcion: Nueva descripción
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/servicios/def.png
+                    imagen_public_id: pruebasapinode/servicios/def
         '400':
-          description: No se ha enviado ningún campo para actualizar.
+          description: No se ha enviado ningún campo ni imagen, o los datos no son válidos.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: Debes enviar algún dato para actualizar.
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorValidacion'
+                  - $ref: '#/components/schemas/ErrorRespuesta'
+              examples:
+                sinDatos:
+                  value:
+                    ok: false
+                    msg: Debes enviar algún dato o una imagen para actualizar.
+                validacion:
+                  value:
+                    ok: false
+                    error:
+                      nombre:
+                        type: field
+                        value: ''
+                        msg: El nombre no puede estar vacío
+                        path: nombre
+                        location: body
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
         '404':
-          description: No existe ningún servicio con ese ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: No se ha encontrado el servicio.
+          $ref: '#/components/responses/NoEncontrado'
         '500':
           description: Error interno al actualizar el servicio.
           content:
@@ -596,9 +1101,14 @@ paths:
         - Servicios
       summary: Eliminar un servicio
       description: |
-        Elimina un servicio por su identificador. La respuesta incluye el
-        servicio eliminado dentro de la propiedad `servicioEliminado` (array).
+        Elimina un servicio y su imagen de Cloudinary. La respuesta incluye el
+        servicio eliminado en `servicioEliminado` (array). Solo admin.
       operationId: deleteServicioPorId
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      x-roles:
+        - admin
       responses:
         '200':
           description: Servicio eliminado correctamente.
@@ -613,15 +1123,14 @@ paths:
                   - id: 1
                     nombre: Servicio 1
                     descripcion: Esto es el servicio 1
+                    imagen_url: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/servicios/abc.png
+                    imagen_public_id: pruebasapinode/servicios/abc
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
         '404':
-          description: No existe ningún servicio con ese ID.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorRespuesta'
-              example:
-                ok: false
-                msg: No se ha encontrado el servicio.
+          $ref: '#/components/responses/NoEncontrado'
         '500':
           description: Error interno al eliminar el servicio.
           content:
@@ -632,7 +1141,22 @@ paths:
                 ok: false
                 msg: Error del servidor.
 
+# ============================================================================
+# COMPONENTES
+# ============================================================================
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT enviado en la cabecera `Authorization`.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+      description: Cookie httpOnly creada por login/registro.
+
   parameters:
     IdProducto:
       name: id
@@ -650,6 +1174,14 @@ components:
       schema:
         type: integer
       example: 1
+    IdUsuario:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico del usuario.
+      schema:
+        type: integer
+      example: 30
 
   responses:
     ErrorServidor:
@@ -661,8 +1193,75 @@ components:
           example:
             ok: false
             msg: Error del servidor
+    NoAutenticado:
+      description: Falta el token o no es válido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorRespuesta'
+          examples:
+            sinToken:
+              value:
+                ok: false
+                msg: No hay token o el formato es incorrecto
+            tokenInvalido:
+              value:
+                ok: false
+                msg: Token no válido o caducado
+    SinPermisos:
+      description: El usuario está autenticado, pero su rol no tiene permiso.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorRespuesta'
+          example:
+            ok: false
+            msg: El usuario con role user no tiene permisos para realizar esta acción
+    NoEncontrado:
+      description: El recurso solicitado no existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorRespuesta'
+          example:
+            ok: false
+            msg: No se ha encontrado el recurso.
+    ValidacionIncorrecta:
+      description: Datos inválidos (errores de express-validator).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorValidacion'
+          example:
+            ok: false
+            error:
+              email:
+                type: field
+                value: no-es-un-email
+                msg: El email no es válido
+                path: email
+                location: body
 
   schemas:
+    # ------------------------------------------------------------------------
+    # Sistema
+    # ------------------------------------------------------------------------
+    HealthRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: API operativa
+
+    # ------------------------------------------------------------------------
+    # Productos
+    # ------------------------------------------------------------------------
     Producto:
       type: object
       description: Producto almacenado en la tabla `productos`.
@@ -683,15 +1282,29 @@ components:
           type: string
           description: Descripción del producto.
           example: Esto es el producto 1
+        imagen_url:
+          type: string
+          nullable: true
+          description: URL pública de la imagen en Cloudinary (null si no tiene).
+          example: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/productos/abc.png
+        imagen_public_id:
+          type: string
+          nullable: true
+          readOnly: true
+          description: |
+            Identificador interno de Cloudinary. Se usa para borrar o
+            reemplazar la imagen y no suele necesitarse en el frontend.
+          example: pruebasapinode/productos/abc
 
     ProductoNuevo:
       type: object
-      description: Datos necesarios para crear un producto.
+      description: Campos de texto para crear un producto.
       required:
         - nombre
       properties:
         nombre:
           type: string
+          maxLength: 150
           description: Nombre del producto (obligatorio y único).
           example: Producto 1
         descripcion:
@@ -700,28 +1313,19 @@ components:
           description: Descripción opcional; si se omite se guarda "Sin descripción".
           example: Esto es el producto 1
 
-    ProductoActualizar:
-      type: object
-      description: |
-        Campos a actualizar del producto. Es obligatorio enviar al menos uno
-        de los dos campos; los omitidos se mantienen sin cambios.
-      properties:
-        nombre:
-          type: string
-          nullable: true
-          description: Nuevo nombre del producto.
-          example: Producto actualizado
-        descripcion:
-          type: string
-          nullable: true
-          description: Nueva descripción del producto.
-          example: Nueva descripción
+    ProductoNuevoForm:
+      allOf:
+        - $ref: '#/components/schemas/ProductoNuevo'
+        - type: object
+          properties:
+            imagen:
+              type: string
+              format: binary
+              description: Imagen opcional (JPG, PNG o WEBP, máximo 5 MB).
 
     ProductoReemplazo:
       type: object
-      description: |
-        Datos para reemplazar un producto. Ambos campos son obligatorios y no
-        pueden estar vacíos.
+      description: Datos para reemplazar un producto (nombre y descripción obligatorios).
       required:
         - nombre
         - descripcion
@@ -729,13 +1333,49 @@ components:
         nombre:
           type: string
           maxLength: 150
-          description: Nuevo nombre del producto.
           example: Producto actualizado
         descripcion:
           type: string
-          description: Nueva descripción del producto.
           example: Nueva descripción
 
+    ProductoReemplazoForm:
+      allOf:
+        - $ref: '#/components/schemas/ProductoReemplazo'
+        - type: object
+          properties:
+            imagen:
+              type: string
+              format: binary
+              description: Imagen opcional que sustituye a la anterior.
+
+    ProductoActualizar:
+      type: object
+      description: |
+        Campos a actualizar del producto. Es obligatorio enviar al menos uno
+        de los campos o una imagen; los omitidos se mantienen sin cambios.
+      properties:
+        nombre:
+          type: string
+          nullable: true
+          example: Producto actualizado
+        descripcion:
+          type: string
+          nullable: true
+          example: Nueva descripción
+
+    ProductoActualizarForm:
+      allOf:
+        - $ref: '#/components/schemas/ProductoActualizar'
+        - type: object
+          properties:
+            imagen:
+              type: string
+              format: binary
+              description: Imagen opcional que sustituye a la anterior.
+
+    # ------------------------------------------------------------------------
+    # Servicios
+    # ------------------------------------------------------------------------
     Servicio:
       type: object
       description: Servicio almacenado en la tabla `servicios`.
@@ -746,26 +1386,33 @@ components:
       properties:
         id:
           type: integer
-          description: Identificador del servicio.
           example: 1
         nombre:
           type: string
-          description: Nombre del servicio.
           example: Servicio 1
         descripcion:
           type: string
-          description: Descripción del servicio.
           example: Esto es el servicio 1
+        imagen_url:
+          type: string
+          nullable: true
+          description: URL pública de la imagen en Cloudinary (null si no tiene).
+          example: https://res.cloudinary.com/demo/image/upload/v1/pruebasapinode/servicios/abc.png
+        imagen_public_id:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Identificador interno de Cloudinary para borrar o reemplazar la imagen.
+          example: pruebasapinode/servicios/abc
 
     ServicioNuevo:
       type: object
-      description: Datos necesarios para crear un servicio.
       required:
         - nombre
       properties:
         nombre:
           type: string
-          description: Nombre del servicio (obligatorio y único).
+          maxLength: 150
           example: Servicio 1
         descripcion:
           type: string
@@ -773,28 +1420,18 @@ components:
           description: Descripción opcional; si se omite se guarda "Sin descripción".
           example: Esto es el servicio 1
 
-    ServicioActualizar:
-      type: object
-      description: |
-        Campos a actualizar del servicio. Es obligatorio enviar al menos uno
-        de los dos campos; los omitidos se mantienen sin cambios.
-      properties:
-        nombre:
-          type: string
-          nullable: true
-          description: Nuevo nombre del servicio.
-          example: Servicio actualizado
-        descripcion:
-          type: string
-          nullable: true
-          description: Nueva descripción del servicio.
-          example: Nueva descripción
+    ServicioNuevoForm:
+      allOf:
+        - $ref: '#/components/schemas/ServicioNuevo'
+        - type: object
+          properties:
+            imagen:
+              type: string
+              format: binary
+              description: Imagen opcional (JPG, PNG o WEBP, máximo 5 MB).
 
     ServicioReemplazo:
       type: object
-      description: |
-        Datos para reemplazar un servicio. Ambos campos son obligatorios y no
-        pueden estar vacíos.
       required:
         - nombre
         - descripcion
@@ -802,13 +1439,201 @@ components:
         nombre:
           type: string
           maxLength: 150
-          description: Nuevo nombre del servicio.
           example: Servicio actualizado
         descripcion:
           type: string
-          description: Nueva descripción del servicio.
           example: Nueva descripción
 
+    ServicioReemplazoForm:
+      allOf:
+        - $ref: '#/components/schemas/ServicioReemplazo'
+        - type: object
+          properties:
+            imagen:
+              type: string
+              format: binary
+              description: Imagen opcional que sustituye a la anterior.
+
+    ServicioActualizar:
+      type: object
+      description: |
+        Campos a actualizar del servicio. Es obligatorio enviar al menos uno
+        de los campos o una imagen; los omitidos se mantienen sin cambios.
+      properties:
+        nombre:
+          type: string
+          nullable: true
+          example: Servicio actualizado
+        descripcion:
+          type: string
+          nullable: true
+          example: Nueva descripción
+
+    ServicioActualizarForm:
+      allOf:
+        - $ref: '#/components/schemas/ServicioActualizar'
+        - type: object
+          properties:
+            imagen:
+              type: string
+              format: binary
+              description: Imagen opcional que sustituye a la anterior.
+
+    # ------------------------------------------------------------------------
+    # Usuarios
+    # ------------------------------------------------------------------------
+    Usuario:
+      type: object
+      description: Usuario almacenado en la tabla `users` (sin contraseña).
+      required:
+        - id
+        - name
+        - email
+        - role
+      properties:
+        id:
+          type: integer
+          example: 30
+        name:
+          type: string
+          example: Andres Dieguez
+        email:
+          type: string
+          format: email
+          example: andres@ejemplo.com
+        role:
+          type: string
+          enum:
+            - user
+            - admin
+          example: admin
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-01-15T10:00:00.000Z'
+
+    UsuarioLogueado:
+      type: object
+      description: Datos del usuario devueltos por el login (usa `uid`).
+      required:
+        - uid
+        - name
+        - email
+        - role
+      properties:
+        uid:
+          type: integer
+          example: 30
+        name:
+          type: string
+          example: Andres Dieguez
+        email:
+          type: string
+          format: email
+          example: andres@ejemplo.com
+        role:
+          type: string
+          enum:
+            - user
+            - admin
+          example: admin
+
+    UsuarioPerfil:
+      type: object
+      description: Datos del usuario que viajan dentro del JWT.
+      required:
+        - id
+        - name
+        - role
+      properties:
+        id:
+          type: integer
+          example: 30
+        name:
+          type: string
+          example: Andres Dieguez
+        role:
+          type: string
+          enum:
+            - user
+            - admin
+          example: admin
+
+    UsuarioRegistro:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Andres Dieguez
+        email:
+          type: string
+          format: email
+          maxLength: 150
+          example: andres@ejemplo.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          example: contraseñaSegura123
+
+    UsuarioLogin:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: andres@ejemplo.com
+        password:
+          type: string
+          format: password
+          example: contraseñaSegura123
+
+    UsuarioReemplazo:
+      type: object
+      description: Reemplazo completo del usuario. El rol y la contraseña no se modifican.
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Andres Dieguez
+        email:
+          type: string
+          format: email
+          maxLength: 150
+          example: andres@ejemplo.com
+
+    UsuarioActualizar:
+      type: object
+      description: Actualización parcial del usuario. Al menos un campo es obligatorio.
+      properties:
+        name:
+          type: string
+          nullable: true
+          maxLength: 100
+          example: Andres Dieguez
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 150
+          example: andres@ejemplo.com
+
+    # ------------------------------------------------------------------------
+    # Respuestas de productos y servicios
+    # ------------------------------------------------------------------------
     ProductosRespuesta:
       type: object
       required:
@@ -877,7 +1702,6 @@ components:
           example: Producto actualizado correctamente.
         productoActualizado:
           type: array
-          description: Array con el producto actualizado.
           items:
             $ref: '#/components/schemas/Producto'
 
@@ -896,7 +1720,6 @@ components:
           example: Producto eliminado correctamente.
         productoEliminado:
           type: array
-          description: Array con el producto eliminado.
           items:
             $ref: '#/components/schemas/Producto'
 
@@ -968,7 +1791,6 @@ components:
           example: Servicio actualizado correctamente.
         servicioActualizado:
           type: array
-          description: Array con el servicio actualizado.
           items:
             $ref: '#/components/schemas/Servicio'
 
@@ -987,10 +1809,165 @@ components:
           example: Servicio eliminado correctamente.
         servicioEliminado:
           type: array
-          description: Array con el servicio eliminado.
           items:
             $ref: '#/components/schemas/Servicio'
 
+    # ------------------------------------------------------------------------
+    # Respuestas de usuarios
+    # ------------------------------------------------------------------------
+    RegistroRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - usuario
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Has creado un usuario
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+        token:
+          type: string
+          description: Solo se devuelve fuera de producción (pruebas en Postman).
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+    LoginRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - usuario
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: usuario logueado correctamente.
+        usuario:
+          $ref: '#/components/schemas/UsuarioLogueado'
+        token:
+          type: string
+          description: Solo se devuelve fuera de producción (pruebas en Postman).
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+    PerfilRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - usuario
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Perfil del usuario Andres Dieguez
+        usuario:
+          $ref: '#/components/schemas/UsuarioPerfil'
+
+    TokenRenovadoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - usuario
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Token renovado correctamente
+        usuario:
+          $ref: '#/components/schemas/UsuarioPerfil'
+        token:
+          type: string
+          description: Solo se devuelve fuera de producción (pruebas en Postman).
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+    UsuariosRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - Users
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: Users encontrados
+        Users:
+          type: array
+          description: Lista de usuarios (la clave se llama `Users` en mayúscula).
+          items:
+            $ref: '#/components/schemas/Usuario'
+
+    UsuarioRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - usuario
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: usuario encontrado correctamente.
+        usuario:
+          type: array
+          description: Array con el usuario encontrado.
+          items:
+            $ref: '#/components/schemas/Usuario'
+
+    UsuarioActualizadoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - userActualizado
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: usuario actualizado correctamente.
+        userActualizado:
+          type: array
+          items:
+            $ref: '#/components/schemas/Usuario'
+
+    UsuarioEliminadoRespuesta:
+      type: object
+      required:
+        - ok
+        - msg
+        - userEliminado
+      properties:
+        ok:
+          type: boolean
+          example: true
+        msg:
+          type: string
+          example: usuario eliminado correctamente.
+        userEliminado:
+          type: array
+          items:
+            $ref: '#/components/schemas/Usuario'
+
+    # ------------------------------------------------------------------------
+    # Errores
+    # ------------------------------------------------------------------------
     ErrorRespuesta:
       type: object
       description: Estructura de respuesta ante un error.
@@ -1029,10 +2006,10 @@ components:
                 description: Valor recibido en la petición.
               msg:
                 type: string
-                example: La descripción es obligatoria
+                example: El email no es válido
               path:
                 type: string
-                example: descripcion
+                example: email
               location:
                 type: string
                 example: body
