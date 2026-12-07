@@ -18,8 +18,8 @@ const routerUsers = express.Router();
 // 3. DEFINIR LAS RUTAS
 // ========================================
 
-// GET: obtener todos los Users.
-routerUsers.get("/", getUsers);
+// GET: obtener todos los Users. Solo administradores.
+routerUsers.get("/", [validarJWT, validateRole("admin")], getUsers);
 
 // POST: crear un nuevo usuario, registro
 routerUsers.post(
@@ -96,10 +96,14 @@ routerUsers.get(
   renewToken
 );
 
-// GET: obtener un usuario por su ID.
+// GET: obtener un usuario por su ID. Solo administradores.
 routerUsers.get(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -111,11 +115,15 @@ routerUsers.get(
   getUserById
 );
 
-// PUT: reemplazar un usuario por su ID.
+// PUT: reemplazar un usuario por su ID. Solo administradores.
 // Reemplazo completo: name y email son obligatorios.
 routerUsers.put(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -146,11 +154,15 @@ routerUsers.put(
   updateUserById
 );
 
-// PATCH: actualizar parcialmente un usuario por su ID.
+// PATCH: actualizar parcialmente un usuario por su ID. Solo administradores.
 // Solo se validan los campos enviados.
 routerUsers.patch(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -183,10 +195,14 @@ routerUsers.patch(
   updateUserById
 );
 
-// DELETE: eliminar un usuario por su ID.
+// DELETE: eliminar un usuario por su ID. Solo administradores.
 routerUsers.delete(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })

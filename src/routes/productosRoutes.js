@@ -16,6 +16,8 @@
 import express from "express";
 import { param, body } from "express-validator";
 import { validateInputs } from "../midelwares/validateInputs.js";
+import { validarJWT } from "../midelwares/validateJWT.js";
+import { validateRole } from "../midelwares/validateRole.js";
 
 // ========================================
 // 1. IMPORTAR LOS CONTROLADORES
@@ -33,12 +35,16 @@ const routerProductos = express.Router();
 // 3. DEFINIR LAS RUTAS
 // ========================================
 
-routerProductos.get("/", getProducts);
+// GET "/productos" - Accesible para usuarios autenticados (user y admin).
+routerProductos.get("/", [validarJWT], getProducts);
 
-// GET "/productos/:id"
+// GET "/productos/:id" - Accesible para usuarios autenticados (user y admin).
 routerProductos.get(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado.
+    validarJWT,
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -50,10 +56,14 @@ routerProductos.get(
   getProductById
 );
 
-// POST "/productos"
+// POST "/productos" - Solo administradores.
 routerProductos.post(
   "/",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el nombre no esté vacío y no supere los 150 caracteres.
     body("nombre")
       .trim()
@@ -74,11 +84,15 @@ routerProductos.post(
   createProduct
 );
 
-// PUT "/productos/:id"
+// PUT "/productos/:id" - Solo administradores.
 // Reemplazo completo: nombre y descripción son obligatorios.
 routerProductos.put(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -104,11 +118,15 @@ routerProductos.put(
   updateProductById
 );
 
-// PATCH "/productos/:id"
+// PATCH "/productos/:id" - Solo administradores.
 // Actualización parcial: solo se validan los campos enviados.
 routerProductos.patch(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -136,10 +154,14 @@ routerProductos.patch(
   updateProductById
 );
 
-// DELETE "/productos/:id"
+// DELETE "/productos/:id" - Solo administradores.
 routerProductos.delete(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })

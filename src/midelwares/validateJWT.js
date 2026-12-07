@@ -6,18 +6,21 @@ export const validarJWT = (req, res, next) => {
     // 1. Recogemos la cabecera Authorization.
     const authHeader = req.header("authorization");
 
-    //console.log(authHeader);
+    // 2. El token puede llegar por dos vías:
+    //    - Cabecera "Authorization: Bearer <token>" (Postman, frontend, etc.).
+    //    - Cookie "token", que se guarda en el navegador al hacer login o registro.
+    //    cookie-parser deja las cookies disponibles en req.cookies.
+    const token = authHeader?.startsWith("Bearer ")
+        ? authHeader.slice(7) // Quitamos el prefijo "Bearer " para quedarnos con el token.
+        : req.cookies?.token;
 
-    // 2. Comprobamos que exista y tenga el formato Bearer.
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    // 3. Si no hay token por ninguna de las dos vías, no está autenticado.
+    if (!token) {
         return res.status(401).json({
             ok: false,
             msg: "No hay token o el formato es incorrecto"
         });
     }
-
-    // 3. Extraemos el token, eliminando Bearer.
-    const token = authHeader.split(" ")[1];
 
     //console.log(token);
 

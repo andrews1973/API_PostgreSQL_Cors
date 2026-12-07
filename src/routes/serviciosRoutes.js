@@ -17,6 +17,8 @@
 import express from "express";
 import { param, body } from "express-validator";
 import { validateInputs } from "../midelwares/validateInputs.js";
+import { validarJWT } from "../midelwares/validateJWT.js";
+import { validateRole } from "../midelwares/validateRole.js";
 
 // ========================================
 // 1. IMPORTAR LOS CONTROLADORES
@@ -38,13 +40,16 @@ const routerServicios = express.Router();
 // 3. DEFINIR LAS RUTAS
 // ========================================
 
-// GET: obtener todos los servicios.
-routerServicios.get("/", getServices);
+// GET: obtener todos los servicios. Accesible para usuarios autenticados (user y admin).
+routerServicios.get("/", [validarJWT], getServices);
 
-// GET: obtener un servicio por su ID.
+// GET: obtener un servicio por su ID. Accesible para usuarios autenticados (user y admin).
 routerServicios.get(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado.
+    validarJWT,
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -56,10 +61,14 @@ routerServicios.get(
   getServiceById
 );
 
-// POST: crear un nuevo servicio.
+// POST: crear un nuevo servicio. Solo administradores.
 routerServicios.post(
   "/",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el nombre no esté vacío y no supere los 150 caracteres.
     body("nombre")
       .trim()
@@ -80,11 +89,15 @@ routerServicios.post(
   createService
 );
 
-// PUT: reemplazar un servicio por su ID.
+// PUT: reemplazar un servicio por su ID. Solo administradores.
 // Reemplazo completo: nombre y descripción son obligatorios.
 routerServicios.put(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -110,11 +123,15 @@ routerServicios.put(
   updateServiceById
 );
 
-// PATCH: actualizar parcialmente un servicio por su ID.
+// PATCH: actualizar parcialmente un servicio por su ID. Solo administradores.
 // Solo se validan los campos enviados.
 routerServicios.patch(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -142,10 +159,14 @@ routerServicios.patch(
   updateServiceById
 );
 
-// DELETE: eliminar un servicio por su ID.
+// DELETE: eliminar un servicio por su ID. Solo administradores.
 routerServicios.delete(
   "/:id",
   [
+    // Comprueba que el usuario esté autenticado y sea administrador.
+    validarJWT,
+    validateRole("admin"),
+
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
