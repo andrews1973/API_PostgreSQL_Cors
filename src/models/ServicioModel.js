@@ -16,6 +16,8 @@ import { serviciosQueries } from "../bbdd/consultas.js";
  * @property {number} id - Identificador del servicio.
  * @property {string} nombre - Nombre del servicio.
  * @property {string} descripcion - Descripción del servicio.
+ * @property {string|null} imagen_url - URL pública de la imagen en Cloudinary.
+ * @property {string|null} imagen_public_id - public_id de Cloudinary para poder borrarla.
  */
 
 /**
@@ -52,17 +54,19 @@ export const ServicioModelo = {
      * @async
      * @param {string} nombre - Nombre del servicio.
      * @param {string} [descripcion] - Descripción opcional; si falta se guarda "Sin descripción".
+     * @param {string|null} [imagenUrl] - URL pública de la imagen en Cloudinary.
+     * @param {string|null} [imagenPublicId] - public_id de la imagen en Cloudinary.
      * @returns {Promise<Servicio>} Servicio recién creado.
      * @throws {Error} Si falla la consulta a PostgreSQL.
      */
-    async create(nombre, descripcion) {
+    async create(nombre, descripcion, imagenUrl, imagenPublicId) {
         try {
             // Guardamos la consulta SQL de creación, utilizamos la propiedad donde viene la query.
             const query = serviciosQueries.createService;
 
             // Creamos un array con los valores que necesitamos pasar a la consulta.
-            // $1 recibirá nombre y $2 recibirá descripcion, que pasamos como parametros en la funcion create(nombre, descripcion).
-            const values = [nombre, descripcion];
+            // $1 nombre, $2 descripcion, $3 imagen_url y $4 imagen_public_id.
+            const values = [nombre, descripcion, imagenUrl ?? null, imagenPublicId ?? null];
 
             // Ejecutamos la consulta enviando: La query y Los valores que sustituirán a los parámetros.
             const result = await pool.query(query, values);
@@ -149,6 +153,8 @@ export const ServicioModelo = {
         const values = [
             datosActualizar.nombre ?? null,
             datosActualizar.descripcion ?? null,
+            datosActualizar.imagen_url ?? null,
+            datosActualizar.imagen_public_id ?? null,
             id,
         ];
 

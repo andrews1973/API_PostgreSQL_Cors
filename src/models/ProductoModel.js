@@ -12,6 +12,8 @@ import { productosQueries } from "../bbdd/consultas.js";
  * @property {number} id - Identificador del producto.
  * @property {string} nombre - Nombre del producto.
  * @property {string} descripcion - Descripción del producto.
+ * @property {string|null} imagen_url - URL pública de la imagen en Cloudinary.
+ * @property {string|null} imagen_public_id - public_id de Cloudinary para poder borrarla.
  */
 
 /**
@@ -47,17 +49,19 @@ export const ProductoModelo = {
    * @async
    * @param {string} nombre - Nombre del producto.
    * @param {string} [descripcion] - Descripción opcional; si falta se guarda "Sin descripción".
+   * @param {string|null} [imagenUrl] - URL pública de la imagen en Cloudinary.
+   * @param {string|null} [imagenPublicId] - public_id de la imagen en Cloudinary.
    * @returns {Promise<Producto>} Producto recién creado.
    * @throws {Error} Si falla la consulta a PostgreSQL.
    */
-  async create(nombre, descripcion) {
+  async create(nombre, descripcion, imagenUrl, imagenPublicId) {
     try {
       // Guardamos la consulta SQL de creación, utilizamos la propiedad donde viene la query.
       const query = productosQueries.createProduct;
 
       // Creamos un array con los valores que necesita la consulta.
-      // $1 recibirá nombre y $2 recibirá descripcion.
-      const values = [nombre, descripcion];
+      // $1 nombre, $2 descripcion, $3 imagen_url y $4 imagen_public_id.
+      const values = [nombre, descripcion, imagenUrl ?? null, imagenPublicId ?? null];
 
       // Ejecutamos la consulta enviando: La query y Los valores que sustituirán a los parámetros.
       const result = await pool.query(query, values);
@@ -141,7 +145,14 @@ export const ProductoModelo = {
     const query = productosQueries.updateProductById;
 
     // Preparamos los valores para PostgreSQL.
-    const values = [datosActualizar.nombre, datosActualizar.descripcion, id];
+    // Si un campo no se envía llega como null y COALESCE conserva el valor anterior.
+    const values = [
+      datosActualizar.nombre ?? null,
+      datosActualizar.descripcion ?? null,
+      datosActualizar.imagen_url ?? null,
+      datosActualizar.imagen_public_id ?? null,
+      id,
+    ];
 
     // Ejecutamos la consulta.
     const result = await pool.query(query, values);

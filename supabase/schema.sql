@@ -7,14 +7,26 @@
 CREATE TABLE IF NOT EXISTS public.productos (
     id SERIAL PRIMARY KEY,
     nombre VARCHAR(150) NOT NULL,
-    descripcion TEXT DEFAULT 'Sin descripción'
+    descripcion TEXT DEFAULT 'Sin descripción',
+    imagen_url TEXT,
+    imagen_public_id TEXT
 );
 
 CREATE TABLE IF NOT EXISTS public.servicios (
     id SERIAL PRIMARY KEY,
     nombre VARCHAR(150) NOT NULL,
-    descripcion TEXT DEFAULT 'Sin descripción'
+    descripcion TEXT DEFAULT 'Sin descripción',
+    imagen_url TEXT,
+    imagen_public_id TEXT
 );
+
+-- Columnas de imagen para las subidas a Cloudinary.
+-- Estas sentencias actualizan bases de datos creadas antes de añadir las columnas.
+-- Son idempotentes: se pueden ejecutar varias veces sin error.
+ALTER TABLE public.productos ADD COLUMN IF NOT EXISTS imagen_url TEXT;
+ALTER TABLE public.productos ADD COLUMN IF NOT EXISTS imagen_public_id TEXT;
+ALTER TABLE public.servicios ADD COLUMN IF NOT EXISTS imagen_url TEXT;
+ALTER TABLE public.servicios ADD COLUMN IF NOT EXISTS imagen_public_id TEXT;
 
 CREATE TABLE IF NOT EXISTS public.users (
     id SERIAL PRIMARY KEY,

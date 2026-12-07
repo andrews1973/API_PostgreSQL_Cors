@@ -7,6 +7,10 @@
 // CONTROLADOR PARA OBTENER SERVICIOS
 // ========================================
 import { ServicioModelo } from "../models/ServicioModel.js";
+import {
+  subirImagenCloudinary,
+  borrarImagenCloudinary,
+} from "../config/cloudinary.js";
 
 /**
  * Obtiene todos los servicios.
@@ -50,8 +54,12 @@ export const getServices = async (req, res) => {
  * 409 si ya existe o 500 si falla la consulta.
  */
 export const createService = async (req, res) => {
+  // Guardamos el public_id de la imagen subida para poder deshacerla si falla
+  // la inserción en la base de datos.
+  let imagenPublicId = null;
+
   try {
-    // Recogemos los datos enviados en el body.
+    // Recogemos los datos enviados en el body (con multer llegan desde form-data).
     const { nombre, descripcion } = req.body;
 
     // Comprobamos si ya existe un servicio con ese nombre, devuelve un array con el servicio.
@@ -65,8 +73,21 @@ export const createService = async (req, res) => {
       });
     }
 
+    // Si se ha enviado una imagen, la subimos a Cloudinary.
+    let imagenUrl = null;
+    if (req.file) {
+      const imagen = await subirImagenCloudinary(req.file, "servicios");
+      imagenUrl = imagen.url;
+      imagenPublicId = imagen.publicId;
+    }
+
     // Creamos el servicio.
-    const servicio = await ServicioModelo.create(nombre, descripcion);
+    const servicio = await ServicioModelo.create(
+      nombre,
+      descripcion,
+      imagenUrl,
+      imagenPublicId,
+    );
 
     return res.status(201).json({
       ok: true,
@@ -76,6 +97,11 @@ export const createService = async (req, res) => {
 
   } catch (error) {
     console.log(error);
+
+    // Si la subida funcionó pero la BD falló, evitamos dejar una imagen huérfana.
+    if (imagenPublicId) {
+      await borrarImagenCloudinary(imagenPublicId);
+    }
 
     return res.status(500).json({
       ok: false,
@@ -142,22 +168,48 @@ export const getServiceById = async (req, res) => {
  * se envía ningún campo, 404 si no existe o 500 si falla la consulta.
  */
 export const updateServiceById = async (req, res) => {
+  // public_id de la imagen nueva, para poder borrarla si algo falla después.
+  let imagenPublicIdNueva = null;
+
   try {
     // Recogemos el ID de los parámetros de la URL.
     const { id } = req.params;
 
-    // Recogemos los datos que queremos actualizar.
-    const datosActualizar = req.body;
+    // Solo aceptamos los campos editables. Las imágenes se gestionan con req.file,
+    // así el cliente no puede inyectar imagen_url o imagen_public_id a mano.
+    const datosActualizar = {
+      nombre: req.body.nombre,
+      descripcion: req.body.descripcion,
+    };
 
-    // Comprobamos que se envíen datos para actualizar.
+    // Comprobamos que se envíen datos o una imagen para actualizar.
     if (
       datosActualizar.nombre === undefined &&
-      datosActualizar.descripcion === undefined
+      datosActualizar.descripcion === undefined &&
+      !req.file
     ) {
       return res.status(400).json({
         ok: false,
-        msg: "Debes enviar algún dato para actualizar.",
+        msg: "Debes enviar algún dato o una imagen para actualizar.",
       });
+    }
+
+    // Necesitamos el registro actual para conocer su imagen anterior.
+    const servicioActual = await ServicioModelo.findById(id);
+
+    if (servicioActual.length === 0) {
+      return res.status(404).json({
+        ok: false,
+        msg: "No se ha encontrado el servicio.",
+      });
+    }
+
+    // Si se envía una imagen nueva, la subimos y preparamos los campos.
+    if (req.file) {
+      const imagen = await subirImagenCloudinary(req.file, "servicios");
+      datosActualizar.imagen_url = imagen.url;
+      datosActualizar.imagen_public_id = imagen.publicId;
+      imagenPublicIdNueva = imagen.publicId;
     }
 
     // Llamamos al modelo pasando el ID y el objeto.
@@ -168,10 +220,18 @@ export const updateServiceById = async (req, res) => {
 
     // Comprobamos si existe el servicio.
     if (servicioActualizado.length === 0) {
+      if (imagenPublicIdNueva) {
+        await borrarImagenCloudinary(imagenPublicIdNueva);
+      }
       return res.status(404).json({
         ok: false,
         msg: "No se ha encontrado el servicio.",
       });
+    }
+
+    // Si hemos subido una imagen nueva, borramos la anterior de Cloudinary.
+    if (imagenPublicIdNueva && servicioActual[0].imagen_public_id) {
+      await borrarImagenCloudinary(servicioActual[0].imagen_public_id);
     }
 
     // Devolvemos el servicio actualizado.
@@ -183,6 +243,10 @@ export const updateServiceById = async (req, res) => {
 
   } catch (error) {
     console.log(error);
+
+    if (imagenPublicIdNueva) {
+      await borrarImagenCloudinary(imagenPublicIdNueva);
+    }
 
     return res.status(500).json({
       ok: false,
@@ -217,6 +281,10 @@ export const deleteServiceById = async (req, res) => {
         msg: "No se ha encontrado el servicio.",
       });
     }
+
+    // Borramos la imagen asociada de Cloudinary (si tenía).
+    // Usamos el registro devuelto por RETURNING *.
+    await borrarImagenCloudinary(servicioEliminado[0].imagen_public_id);
 
     // Devolvemos el resultado de la eliminación.
     return res.status(200).json({

@@ -77,7 +77,7 @@ export const createUser = async (req, res) => {
     res.cookie("token", token, cookieOptions);
 
     // Devolvemos una respuesta sin incluir la contraseña.
-    return res.status(201).json({
+    const respuesta = {
       ok: true,
       msg: "Has creado un usuario",
       usuario: {
@@ -86,8 +86,14 @@ export const createUser = async (req, res) => {
         email: usuario.email,
         role: usuario.role,
       },
-      token // Temporalmente para las pruebas con Postman
-    });
+    };
+
+    // TEMPORAL: en producción el token solo viaja en la cookie httpOnly.
+    if (process.env.NODE_ENV !== "production") {
+      respuesta.token = token;
+    }
+
+    return res.status(201).json(respuesta);
   } catch (error) {
     console.error(error);
 
@@ -171,11 +177,18 @@ export const loginUser = async (req, res) => {
     };
 
     // Devolvemos el usuario encontrado.
-    return res.status(200).json({
+    const respuesta = {
       ok: true,
       msg: "usuario logueado correctamente.",
       usuario: usuarioLogueado,
-    });
+    };
+
+    // TEMPORAL: en producción el token solo viaja en la cookie httpOnly.
+    if (process.env.NODE_ENV !== "production") {
+      respuesta.token = token;
+    }
+
+    return res.status(200).json(respuesta);
   } catch (error) {
     console.log(error);
 
@@ -377,10 +390,16 @@ export const renewToken = async (req, res) => {
   // Enviamos el nuevo JWT al navegador mediante una cookie
   res.cookie("token", token, cookieOptions);
 
-  return res.status(200).json({
+  const respuesta = {
     ok: true,
     msg: "Token renovado correctamente",
-    usuario, 
-  }, 
-  token, // Temporalmente para las pruebas con Postman
-)}
+    usuario,
+  };
+
+  // TEMPORAL: en producción el token solo viaja en la cookie httpOnly.
+  if (process.env.NODE_ENV !== "production") {
+    respuesta.token = token;
+  }
+
+  return res.status(200).json(respuesta);
+};

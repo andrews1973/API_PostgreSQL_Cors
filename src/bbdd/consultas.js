@@ -34,18 +34,22 @@ export const serviciosQueries = {
 
   // Crear un servicio. con coalesce le decimos que si no hay valor no meta un null si no sin descripcion por defecto
   // esto tambien se lo podemos poner en create la tabla
+  // $3 es la URL pública de la imagen y $4 el public_id de Cloudinary (ambos pueden ser null).
   createService: `
-      INSERT INTO servicios (nombre, descripcion)
-      VALUES ($1, COALESCE($2, 'Sin descripción')) 
+      INSERT INTO servicios (nombre, descripcion, imagen_url, imagen_public_id)
+      VALUES ($1, COALESCE($2, 'Sin descripción'), $3, $4)
       RETURNING *;
     `,
 
   // Actualizar un servicio.
+  // COALESCE conserva el valor anterior si el parámetro llega null.
   updateServiceById: `
         UPDATE servicios
         SET nombre = COALESCE($1, nombre),
-        descripcion = COALESCE($2, descripcion)
-        WHERE id = $3
+        descripcion = COALESCE($2, descripcion),
+        imagen_url = COALESCE($3, imagen_url),
+        imagen_public_id = COALESCE($4, imagen_public_id)
+        WHERE id = $5
         RETURNING *
     `,
 
@@ -79,19 +83,23 @@ export const productosQueries = {
         WHERE id = $1
     `,
 
-  // Crear un servicio.
+  // Crear un producto.
+  // $3 es la URL pública de la imagen y $4 el public_id de Cloudinary (ambos pueden ser null).
   createProduct: `
-      INSERT INTO productos (nombre, descripcion)
-      VALUES ($1, COALESCE($2, 'Sin descripción'))
+      INSERT INTO productos (nombre, descripcion, imagen_url, imagen_public_id)
+      VALUES ($1, COALESCE($2, 'Sin descripción'), $3, $4)
       RETURNING *;
     `,
 
-  // Actualizar un servicio.
+  // Actualizar un producto.
+  // COALESCE conserva el valor anterior si el parámetro llega null.
   updateProductById: `
         UPDATE productos
         SET nombre = COALESCE($1, nombre),
-        descripcion = COALESCE($2, descripcion)
-        WHERE id = $3
+        descripcion = COALESCE($2, descripcion),
+        imagen_url = COALESCE($3, imagen_url),
+        imagen_public_id = COALESCE($4, imagen_public_id)
+        WHERE id = $5
         RETURNING *
     `,
 

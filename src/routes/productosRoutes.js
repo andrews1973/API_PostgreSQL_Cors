@@ -18,6 +18,7 @@ import { param, body } from "express-validator";
 import { validateInputs } from "../midelwares/validateInputs.js";
 import { validarJWT } from "../midelwares/validateJWT.js";
 import { validateRole } from "../midelwares/validateRole.js";
+import { subirImagen } from "../midelwares/upload.js";
 
 // ========================================
 // 1. IMPORTAR LOS CONTROLADORES
@@ -64,6 +65,9 @@ routerProductos.post(
     validarJWT,
     validateRole("admin"),
 
+    // Procesa el archivo opcional del campo "imagen" (form-data).
+    subirImagen,
+
     // Comprueba que el nombre no esté vacío y no supere los 150 caracteres.
     body("nombre")
       .trim()
@@ -92,6 +96,9 @@ routerProductos.put(
     // Comprueba que el usuario esté autenticado y sea administrador.
     validarJWT,
     validateRole("admin"),
+
+    // Procesa el archivo opcional del campo "imagen" (form-data).
+    subirImagen,
 
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
@@ -126,6 +133,9 @@ routerProductos.patch(
     // Comprueba que el usuario esté autenticado y sea administrador.
     validarJWT,
     validateRole("admin"),
+
+    // Procesa el archivo opcional del campo "imagen" (form-data).
+    subirImagen,
 
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
