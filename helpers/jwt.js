@@ -16,8 +16,6 @@ export const generateJWT = (usuario) => {
     // el payload no está cifrado. No debemos guardar contraseñas ni información sensible
     // la clave privada (que luego utilizaremos en verify para comprobar que el token no ha sido manipulado) 
     // un objeto de configuracion, 
-    // y una funcion callback asincrona
-    // tenemos que resolver esta asincronia con una promesa, tenemos que resolverlo con new Promise
     const token = jwt.sign(
         payload, 
         privateKey, 
@@ -36,12 +34,20 @@ export const generateJWT = (usuario) => {
 }
 
 /* 
-// VERSION SINCRONA TAMBINE FUNCIONARIA pero igual necesitamos que se asincrona
+Aclaracion
+jwt.sign es síncrono y devuelve el token directamente, por lo que esta
+promesa no es imprescindible.
+Segun la docu jwt.sign ya te devuelve el token en el momento
+No espera a la base de datos, ni a la red, ni a un archivo. Calcula la firma y devuelve el string:
+const token = jwt.sign(payload, process.env.SECRET_KEY, { expiresIn: "2h" });
+Ya está. No hay nada que esperar... y quitariamos await del controlador
+
+
+// VERSION SINCRONA TAMBINE FUNCIONARIA 
 // No necesitamos await, new Promise(), resolve() ni reject()
+// 3 argumentos, sin callback y sin promesa (podria tambien user callback)
 
 export const generateJWT = (usuario) => {
-
-    const privateKey = process.env.SECRET_KEY;
 
     const payload = {
         id: usuario.id,
@@ -51,14 +57,14 @@ export const generateJWT = (usuario) => {
 
     return jwt.sign(
         payload,
-        privateKey,
+        process.env.SECRET_KEY,
         { expiresIn: '2h' }
     );
 };
 
 */
 
-// Gestionar el error desde el controlador
+// Gestionar el error desde el controlador, sin await en el
 
 /*
 export const createUser = async (req, res) => {
@@ -89,8 +95,3 @@ export const createUser = async (req, res) => {
 };
 
 */
-
-export const compararWT = (token)=>{
-    const payload = jwt.verify(token, process.env.SECRET_KEY)
-}
-
