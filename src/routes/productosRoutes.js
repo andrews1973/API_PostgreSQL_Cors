@@ -1,3 +1,4 @@
+
 /**
  * @fileoverview Rutas REST de productos, montadas en `/api/v1/productos`.
  *
@@ -36,16 +37,13 @@ const routerProductos = express.Router();
 // 3. DEFINIR LAS RUTAS
 // ========================================
 
-// GET "/productos" - Accesible para usuarios autenticados (user y admin).
-routerProductos.get("/", [validarJWT], getProducts);
+// GET "/productos" - Público, cualquier visitante puede consultar los productos.
+routerProductos.get("/", getProducts);
 
-// GET "/productos/:id" - Accesible para usuarios autenticados (user y admin).
+// GET "/productos/:id" - Público, cualquier visitante puede consultar un producto.
 routerProductos.get(
   "/:id",
   [
-    // Comprueba que el usuario esté autenticado.
-    validarJWT,
-
     // Comprueba que el ID de la URL sea un número entero positivo.
     param("id")
       .isInt({ min: 1 })
@@ -184,3 +182,4 @@ routerProductos.delete(
 );
 
 export default routerProductos;
+
