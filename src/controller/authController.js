@@ -403,3 +403,23 @@ export const renewToken = async (req, res) => {
 
   return res.status(200).json(respuesta);
 };
+
+// ========================================
+// CONTROLADOR PARA CERRAR SESIÓN
+// ========================================
+
+export const logoutUser = (req, res) => {
+  // Eliminamos la cookie JWT del navegador.
+  // Las opciones deben coincidir con las utilizadas al crearla.
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "none",
+    path: "/",
+  });
+
+  return res.status(200).json({
+    ok: true,
+    msg: "Sesión cerrada correctamente",
+  });
+};

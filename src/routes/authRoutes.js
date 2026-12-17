@@ -7,7 +7,7 @@ import { validateRole } from "../midelwares/validateRole.js";
 // ========================================
 // 1. IMPORTAR LOS CONTROLADORES
 // ========================================
-import { createUser, deleteUserById, getUserById, getUserProfile, getUsers, loginUser, renewToken, updateUserById } from "../controller/authController.js";
+import { createUser, deleteUserById, getUserById, getUserProfile, getUsers, loginUser, logoutUser, renewToken, updateUserById } from "../controller/authController.js";
 
 // ========================================
 // 2. CREAR EL ROUTER
@@ -81,6 +81,11 @@ routerUsers.post(
   ],
   loginUser
 );
+
+// POST: cerrar sesión.
+// No necesita validarJWT porque queremos poder eliminar la cookie
+// incluso si el token ha caducado.
+routerUsers.post("/logout", logoutUser);
 
 // GET: obtener profile de usuario
 // ya estoy logueado, y el servidor tiene que comprobar que el cliente tenga el token 
