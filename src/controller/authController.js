@@ -161,7 +161,7 @@ export const loginUser = async (req, res) => {
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production", // Solo en producción
-      sameSite: "strict",
+      sameSite: "none",
       maxAge: 2 * 60 * 60 * 1000, // 2 horas
     };
 
@@ -383,7 +383,7 @@ export const renewToken = async (req, res) => {
   const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production", // Solo en producción
-    sameSite: "strict",
+    sameSite: "none",
     maxAge: 2 * 60 * 60 * 1000, // 2 horas
   };
   
