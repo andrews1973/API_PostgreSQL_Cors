@@ -67,7 +67,7 @@ export const createUser = async (req, res) => {
 
       // Permite enviar la cookie en peticiones del mismo sitio y en determinadas navegaciones desde otros sitios.
       // No permite todas las peticiones entre sitios diferentes.
-      sameSite: "lax",
+      sameSite: "none",
 
       // Tiempo de vida de la cookie: 2 horas. maxAge se expresa en milisegundos.
       maxAge: 2 * 60 * 60 * 1000,

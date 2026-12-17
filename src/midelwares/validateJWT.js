@@ -5,20 +5,20 @@ export const validarJWT = (req, res, next) => {
     const authHeader = req.header("authorization");
 
     // 2. El token puede llegar por dos vías:
-    //    - Cabecera "Authorization: Bearer <token>" (Postman, frontend, etc.).
+    //    - Cabecera "Authorization: Bearer <token>" (Postman, frontend, aplicaciones moviles etc.).
     //    - Cookie "token", que se guarda en el navegador al hacer login o registro.
     //    cookie-parser deja las cookies disponibles en req.cookies.
     //    permite utilizar Postman con Bearer y, posteriormente, cookies HttpOnly desde el navegador
     let token;
 
     if (authHeader && authHeader.startsWith("Bearer ")) {
-        token = authHeader.slice(7);
+        token = authHeader.slice(7);  // Quitamos el prefijo "Bearer " para quedarnos con el token.
     } else {
-        token = req.cookies?.token;
+        token = req.cookies?.token; // Si no hay Bearer, obtiene el token de la cookie HttpOnly.
     }
     /*
         const token = authHeader?.startsWith("Bearer ")
-            ? authHeader.slice(7) // Quitamos el prefijo "Bearer " para quedarnos con el token.
+            ? authHeader.slice(7)
             : req.cookies?.token;
     */
     // 3. Si no hay token por ninguna de las dos vías, no está autenticado.
@@ -39,9 +39,12 @@ export const validarJWT = (req, res, next) => {
 
         console.log("payload desde validateJWT: ", payload);
 
-        // 5. Guardamos los datos del usuario, podriamos guardar todo el payload,  en la petición, en el requerimiento.
+        // 5. Guardamos los datos del usuario, podriamos guardar todo el payload en el requerimiento.
         // req.usuario = payload;
-        // tambien podemos guardar solo un objeto con el id y el role del usuario obetendio del payload
+        // tambien podemos guardar solo un objeto con el id y el role del usuario obetendio del payload, cogo tambien en name 
+        // para mostrarlo en el profile del usuario
+        // req.usuario queda disponible en todos los middlewares y controladores de la ruta que se ejecuten después de validarJWT, 
+        // y durante esa petición HTTP, gracias al objeto req (request) de Express.
 
         req.usuario = {
             id: payload.id,

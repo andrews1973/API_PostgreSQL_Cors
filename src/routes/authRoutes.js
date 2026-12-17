@@ -21,7 +21,7 @@ const routerUsers = express.Router();
 // GET: obtener todos los Users. Solo administradores.
 routerUsers.get("/", [validarJWT, validateRole("admin")], getUsers);
 
-// POST: crear un nuevo usuario, registro
+// POST: crear un nuevo usuario, registro, no tiene que estar logueado, no necesita token, ni rol, ni admin
 routerUsers.post(
   "/register",
   [
@@ -57,7 +57,8 @@ routerUsers.post(
   createUser
 );
 
-// POST: login de usuario
+// POST: login de usuario, no tiene que estar logueado, no necesita token, ni rol, ni admin
+// pero una vez logueado, el servidor le devuelve un token que el cliente tiene que guardar y enviar en cada petición
 routerUsers.post(
   "/login",
   [
@@ -82,8 +83,11 @@ routerUsers.post(
 );
 
 // GET: obtener profile de usuario
-// ya estoy logueado, y el servidor tiene que comprobar que tengo el token
-// del cliente al servidor mandamos ese token por las cabeceras, authorization y bearer
+// ya estoy logueado, y el servidor tiene que comprobar que el cliente tenga el token 
+// al servidor mandamos ese token por las cabeceras, authorization y bearer
+// o por cookie, el servidor lo valida y me devuelve el profile del usuario
+// validateRole("user", "admin") permite que el usuario logueado pueda acceder a su profile, 
+// y el admin pueda acceder al profile de cualquier usuario
 routerUsers.get(
   "/profile",
   [validarJWT, validateRole("user", "admin")],

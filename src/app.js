@@ -42,7 +42,6 @@ const port = process.env.PORT || 3000;
 // ========================================
 // configuracion cors
 // utiliza una lista blanca de orígenes, permite los orígenes locales como alternativa,
-// comprueba cada petición mediante una función y permite trabajar con cookies y credenciales
 
 const ORIGENES_LOCALES = ["http://localhost:5173", "http://127.0.0.1:5173"];
 
@@ -62,11 +61,11 @@ const corsOptions = {
         console.warn(`[CORS] Origen bloqueado: ${origen}`);
         return callback(null, false); // sin cabeceras: el navegador bloquea
     },
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], // Qué métodos HTTP se permiten.
     allowedHeaders: ["Content-Type", "Authorization"], // Cabeceras que el navegador puede enviar
     credentials: true, // Permite que el navegador realice peticiones CORS con credenciales, como cookies y no puede ser origin: "*"
     maxAge: 86400, // cachea el preflight 24 h
-    optionsSuccessStatus: 204,
+    optionsSuccessStatus: 204, // Respuesta correcta al preflight OPTIONS, sin contenido.
 };
 
 app.use(cors(corsOptions)); // Aplicamos CORS antes de las rutas.
@@ -89,10 +88,10 @@ app.use(
     }),
 );
 
-app.use(helmet()); // seguridad usamos helmet
-app.use(express.urlencoded());
-app.use(express.json());
-app.use(cookieParser());
+app.use(helmet()); // Añade cabeceras HTTP para mejorar la seguridad de la aplicación.
+app.use(express.urlencoded()); // Permite recibir datos enviados mediante formularios URL-encoded.
+app.use(express.json()); // Permite recibir y procesar datos en formato JSON.
+app.use(cookieParser()); // Permite leer y acceder a las cookies recibidas en las peticiones.
 
 // ========================================
 // 3.2. HEALTH CHECK

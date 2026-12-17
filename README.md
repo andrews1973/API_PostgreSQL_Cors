@@ -39,10 +39,11 @@ Swagger/OpenAPI y está preparada para desplegarse en **Render**.
    - [Imágenes con Cloudinary](#imágenes-con-cloudinary)
    - [Ejemplos con curl](#ejemplos-con-curl)
 9. [Documentación Swagger](#documentación-swagger)
-10. [Colección de Postman](#colección-de-postman)
-11. [Despliegue en Render](#despliegue-en-render)
-12. [Solución de problemas](#solución-de-problemas)
-13. [Versionado](#versionado)
+10. [Guía de estudio](#guía-de-estudio)
+11. [Colección de Postman](#colección-de-postman)
+12. [Despliegue en Render](#despliegue-en-render)
+13. [Solución de problemas](#solución-de-problemas)
+14. [Versionado](#versionado)
 
 ---
 
@@ -111,7 +112,8 @@ npm -v
 API_PostgreSQL_Cors/
 ├── docs/
 │   ├── openapi.yaml           # Contrato OpenAPI 3.0.3 de la API
-│   └── VERSIONING.md          # Política de versionado (SemVer)
+│   ├── VERSIONING.md          # Política de versionado (SemVer)
+│   └── GUIA_ESTUDIO.md        # Guía de estudio del proyecto
 ├── helpers/
 │   └── jwt.js                 # Firma y verificación de JWT
 ├── postman/
@@ -643,6 +645,18 @@ Cualquier ruta inexistente responde `404` en JSON:
   "msg": "Ruta no encontrada: GET /api/v1/no-existe"
 }
 ```
+
+---
+
+## Guía de estudio
+
+En [`docs/GUIA_ESTUDIO.md`](docs/GUIA_ESTUDIO.md) hay un documento de apoyo para
+entender el proyecto desde dentro: arquitectura por capas, flujo de una petición,
+explicación archivo por archivo con fragmentos comentados, base de datos,
+autenticación, imágenes, variables de entorno, depuración y glosario.
+
+Está pensada para leerse de fuera hacia dentro: `src/app.js` → rutas → middlewares →
+controladores → modelos → `consultas.js` → configuración → `schema.sql`.
 
 ---
 
